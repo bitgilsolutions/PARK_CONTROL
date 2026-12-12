@@ -1,0 +1,3 @@
+# ParkControl no necesita librerías externas para funcionar (solo Python con tkinter).
+# Esto es solo para ejecutar las pruebas automáticas:
+pytest>=7

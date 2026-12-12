@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Datos del parqueo (son locales de cada instalación)
+parkcontrol.db
+parkcontrol.db.bak
+*.db-journal
+
+# Archivos generados al crear el .exe
+build/
+dist/
+*.spec
+ParkControl.exe
+
+# Editores
+.idea/
+.vscode/
