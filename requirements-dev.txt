@@ -1,3 +1,4 @@
-# ParkControl no necesita librerías externas para funcionar (solo Python con tkinter).
-# Esto es solo para ejecutar las pruebas automáticas:
+# Para usar ParkControl 3.0:
+PySide6>=6.12
+# Para ejecutar las pruebas automaticas ademas:
 pytest>=7

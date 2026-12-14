@@ -3,6 +3,28 @@
 Todos los cambios importantes de ParkControl se anotan aquí.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones usan [SemVer](https://semver.org/lang/es/).
 
+## [3.0.0] - 2026-12-14
+
+Reescritura de la interfaz: ahora es una aplicación de escritorio moderna con **PySide6 (Qt Quick)**.
+
+### Añadido
+- Interfaz "garaje nocturno" con tema oscuro y claro, transiciones y animaciones.
+- Mapa animado: el espacio libre es un icono **P** verde que se convierte en el vehículo con un cronómetro y el total en vivo.
+- Inicio de sesión con roles: **administrador, cajero y supervisor**, con bloqueo de 5 minutos tras 5 intentos fallidos.
+- Turnos de caja con fondo inicial y resumen de cierre.
+- Auditoría de acciones, administración de usuarios, tarifas, capacidad y copia de seguridad.
+- Reportes por día con gráfico de barras y exportación a CSV; recibo que se copia o se guarda como `.txt`.
+- Base de datos preparada para varios parqueos (`parqueo_id`) para la fase 2.
+- Pruebas automáticas de la lógica, los view-models y la carga de las pantallas.
+
+### Cambiado
+- La base de datos pasa al esquema v3; la de la versión 2.0 se migra sola y se guarda una copia `.bak`.
+- La clave única de la 2.0 no se migra: el primer arranque crea el administrador.
+- Lanzadores y empaquetado actualizados (`scripts/ABRIR_ParkControl.bat`, `scripts/CREAR_EXE_V3.bat`).
+
+### Notas
+- Una vez migrada, la base de datos ya no la abre la versión 2.0 (`parkcontrol.py` se conserva en el repositorio).
+
 ## [2.0.0] - 2026-12-12
 
 ### Añadido

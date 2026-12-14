@@ -1,7 +1,7 @@
 name: Crear ParkControl.exe
 
 # Se ejecuta a mano (Actions > Crear ParkControl.exe > Run workflow)
-# o automáticamente al publicar una etiqueta de versión, por ejemplo v2.0.0
+# o automáticamente al publicar una etiqueta de versión, por ejemplo v3.0.0
 on:
   workflow_dispatch:
   push:
@@ -18,11 +18,11 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - name: Instalar PyInstaller
-        run: python -m pip install pyinstaller
+          python-version: "3.14"
+      - name: Instalar dependencias y PyInstaller
+        run: python -m pip install PySide6 pyinstaller
       - name: Crear el ejecutable
-        run: python -m PyInstaller --onefile --windowed --name ParkControl --icon assets/parkcontrol.ico parkcontrol.py
+        run: python -m PyInstaller --noconfirm --onefile --windowed --name ParkControl --icon assets/parkcontrol.ico --collect-all PySide6 --add-data "parkcontrol_app/ui/qml;parkcontrol_app/ui/qml" --add-data "assets;assets" iniciar_parkcontrol.py
       - name: Guardar el .exe como artefacto
         uses: actions/upload-artifact@v4
         with:
