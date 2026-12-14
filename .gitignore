@@ -19,3 +19,6 @@ ParkControl.exe
 # Editores
 .idea/
 .vscode/
+
+# Espacio de trabajo local del asistente
+.superpowers/
