@@ -2,3 +2,6 @@ AppButton 1.0 AppButton.qml
 AppField 1.0 AppField.qml
 Card 1.0 Card.qml
 AuthScaffold 1.0 AuthScaffold.qml
+ParkingBadge 1.0 ParkingBadge.qml
+VehicleArt 1.0 VehicleArt.qml
+SpaceCard 1.0 SpaceCard.qml

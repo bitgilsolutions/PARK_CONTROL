@@ -69,12 +69,9 @@ Item {
         anchors.top: bar.bottom
         anchors.bottom: parent.bottom
         width: parent.width
-        Text {
-            anchors.centerIn: parent
-            text: "Bienvenido, " + session.userName
-            color: Theme.muted
-            font.family: Theme.fontFamily
-            font.pixelSize: 22
+        MapaView {
+            id: tablero
+            anchors.fill: parent
         }
     }
 }

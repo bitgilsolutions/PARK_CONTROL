@@ -23,6 +23,8 @@ def main(argv=None, ruta=None):
     from PySide6.QtQml import QQmlApplicationEngine
     from PySide6.QtQuickControls2 import QQuickStyle
 
+    from .services.parqueo import ParqueoService
+    from .ui.viewmodels.mapa import MapaVM
     from .ui.viewmodels.session import SessionVM
 
     ruta = ruta or ruta_db()
@@ -37,6 +39,8 @@ def main(argv=None, ruta=None):
     engine = QQmlApplicationEngine()
     sesion = SessionVM(con)
     engine.rootContext().setContextProperty("session", sesion)
+    mapa = MapaVM(ParqueoService(con))
+    engine.rootContext().setContextProperty("mapa", mapa)
     engine.load(QUrl.fromLocalFile(os.path.join(CARPETA_QML, "Main.qml")))
     if not engine.rootObjects():
         return 1
