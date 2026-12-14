@@ -7,6 +7,13 @@ Item {
     property string screenKey: "shell"
     property string seccion: "mapa"
     readonly property bool puedeOperar: session.can("operar")
+    function permitida(clave) {
+        return session.sections.some(function (x) { return x.key === clave })
+    }
+    function archivo(clave) {
+        return clave === "caja" ? "CajaView.qml" : clave === "reportes" ? "ReportesView.qml"
+             : clave === "auditoria" ? "AuditoriaView.qml" : "AdminView.qml"
+    }
 
     Shortcut {
         sequence: "Ctrl+N"
@@ -50,11 +57,11 @@ Item {
             anchors.centerIn: parent
             spacing: 8
             Repeater {
-                model: [ { k: "mapa", t: "Mapa" }, { k: "registros", t: "Registros" } ]
+                model: session.sections
                 delegate: Rectangle {
                     id: tab
                     required property var modelData
-                    readonly property bool activa: root.seccion === modelData.k
+                    readonly property bool activa: root.seccion === modelData.key
                     width: tabText.implicitWidth + 36
                     height: 40
                     radius: 20
@@ -63,7 +70,7 @@ Item {
                     Text {
                         id: tabText
                         anchors.centerIn: parent
-                        text: tab.modelData.t
+                        text: tab.modelData.title
                         color: tab.activa ? Theme.accentText : Theme.text
                         font.family: Theme.fontFamily
                         font.pixelSize: 15
@@ -74,7 +81,7 @@ Item {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.seccion = tab.modelData.k
+                        onClicked: root.seccion = tab.modelData.key
                     }
                 }
             }
@@ -135,6 +142,18 @@ Item {
             visible: opacity > 0.01
             Behavior on opacity { NumberAnimation { duration: Theme.normal } }
             onCobrarSolicitado: function (id) { salida.abrir(id) }
+        }
+        Repeater {
+            model: ["caja", "reportes", "auditoria", "admin"]
+            delegate: Loader {
+                required property string modelData
+                anchors.fill: parent
+                active: root.permitida(modelData)
+                source: root.archivo(modelData)
+                opacity: root.seccion === modelData ? 1 : 0
+                visible: opacity > 0.01
+                Behavior on opacity { NumberAnimation { duration: Theme.normal } }
+            }
         }
     }
 

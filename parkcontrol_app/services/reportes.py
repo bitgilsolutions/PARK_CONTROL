@@ -22,6 +22,22 @@ def reporte_dia(con, fecha, parqueo_id=1):
             "por_tipo": por_tipo}
 
 
+def filas_dia(con, fecha, parqueo_id=1):
+    """Una fila por vehículo que salió ese día, lista para exportar."""
+    filas = con.execute(
+        "SELECT s.placa, s.tipo, s.entrada, s.salida, s.total, COALESCE(u.usuario, '') AS cajero "
+        "FROM estadias s LEFT JOIN usuarios u ON u.id=s.cajero_id "
+        "WHERE s.parqueo_id=? AND s.salida IS NOT NULL AND substr(s.salida,1,10)=? ORDER BY s.salida",
+        (parqueo_id, fecha)).fetchall()
+    out = []
+    for f in filas:
+        ini, fin = (datetime.strptime(f[k], FMT_ENTRADA) for k in ("entrada", "salida"))
+        out.append({"placa": f["placa"], "tipo": f["tipo"], "entrada": f["entrada"], "salida": f["salida"],
+                    "minutos": max(0, int((fin - ini).total_seconds() // 60)), "total": f["total"],
+                    "cajero": f["cajero"]})
+    return out
+
+
 def exportar_csv(filas, ruta):
     """Escribe UTF-8 con BOM (Excel lo abre bien). Sin filas: solo el BOM."""
     with open(ruta, "w", encoding="utf-8", newline="") as f:

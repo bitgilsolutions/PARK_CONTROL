@@ -24,6 +24,7 @@ def main(argv=None, ruta=None):
     from PySide6.QtQuickControls2 import QQuickStyle
 
     from .services.parqueo import ParqueoService
+    from .ui.viewmodels.admin import AdminVM
     from .ui.viewmodels.mapa import MapaVM
     from .ui.viewmodels.operacion import OperacionVM
     from .ui.viewmodels.session import SessionVM
@@ -42,7 +43,9 @@ def main(argv=None, ruta=None):
     engine.rootContext().setContextProperty("session", sesion)
     mapa = MapaVM(ParqueoService(con))
     engine.rootContext().setContextProperty("mapa", mapa)
-    engine.rootContext().setContextProperty("operacion", OperacionVM(ParqueoService(con), sesion, mapa))
+    servicio = ParqueoService(con)
+    engine.rootContext().setContextProperty("operacion", OperacionVM(servicio, sesion, mapa))
+    engine.rootContext().setContextProperty("admin", AdminVM(con, servicio, sesion, mapa))
     engine.load(QUrl.fromLocalFile(os.path.join(CARPETA_QML, "Main.qml")))
     if not engine.rootObjects():
         return 1

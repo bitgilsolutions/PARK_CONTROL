@@ -9,3 +9,8 @@ SalidaDialog 1.0 SalidaDialog.qml
 ReciboDialog 1.0 ReciboDialog.qml
 EditarDialog 1.0 EditarDialog.qml
 ConfirmDialog 1.0 ConfirmDialog.qml
+CajaView 1.0 CajaView.qml
+ReportesView 1.0 ReportesView.qml
+AuditoriaView 1.0 AuditoriaView.qml
+AdminView 1.0 AdminView.qml
+UsuarioDialog 1.0 UsuarioDialog.qml

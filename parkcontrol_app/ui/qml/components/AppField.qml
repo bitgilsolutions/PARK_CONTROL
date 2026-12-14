@@ -8,6 +8,7 @@ Item {
     property alias echoMode: input.echoMode
     property string label: ""
     property string placeholder: ""
+    property bool invalid: false
     signal accepted()
     function forceFocus() { input.forceActiveFocus() }
 
@@ -41,7 +42,7 @@ Item {
             radius: 12
             color: Theme.surface2
             border.width: input.activeFocus ? 2 : 1
-            border.color: input.activeFocus ? Theme.accent : Theme.border
+            border.color: root.invalid ? Theme.bad : (input.activeFocus ? Theme.accent : Theme.border)
             Behavior on border.color { ColorAnimation { duration: Theme.fast } }
         }
     }

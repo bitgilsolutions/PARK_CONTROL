@@ -114,6 +114,7 @@ def test_main_qml_carga_sin_errores(con):
     from PySide6.QtQuickControls2 import QQuickStyle
 
     from parkcontrol_app.services.parqueo import ParqueoService
+    from parkcontrol_app.ui.viewmodels.admin import AdminVM
     from parkcontrol_app.ui.viewmodels.mapa import MapaVM
     from parkcontrol_app.ui.viewmodels.operacion import OperacionVM
     QQuickStyle.setStyle("Basic")
@@ -126,6 +127,7 @@ def test_main_qml_carga_sin_errores(con):
     mapa = MapaVM(ParqueoService(con), auto=False)
     engine.rootContext().setContextProperty("mapa", mapa)
     engine.rootContext().setContextProperty("operacion", OperacionVM(ParqueoService(con), sesion, mapa))
+    engine.rootContext().setContextProperty("admin", AdminVM(con, ParqueoService(con), sesion, mapa))
     engine.load(QUrl.fromLocalFile(os.path.abspath(os.path.join(QML_DIR, "Main.qml"))))
     app.processEvents()
     assert engine.rootObjects(), avisos

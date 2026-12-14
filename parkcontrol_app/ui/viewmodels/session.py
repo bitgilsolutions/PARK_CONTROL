@@ -5,6 +5,10 @@ from ...services import auditoria
 from ...services.auth import Auth, BloqueadoError
 
 ROLES_TEXTO = {"admin": "Administrador", "cajero": "Cajero", "supervisor": "Supervisor"}
+# (clave, título, permiso que la muestra): la barra de la aplicación solo enseña lo que el rol puede usar.
+SECCIONES = (("mapa", "Mapa", "ver_mapa"), ("registros", "Registros", "ver_mapa"), ("caja", "Caja", "operar"),
+             ("reportes", "Reportes", "reportes_completos"), ("auditoria", "Auditoría", "auditoria_ver"),
+             ("admin", "Administración", "config"))
 
 
 class SessionVM(QObject):
@@ -39,6 +43,10 @@ class SessionVM(QObject):
     @Property(str, notify=stateChanged)
     def roleText(self):
         return ROLES_TEXTO.get(self.role, "")
+
+    @Property("QVariantList", notify=stateChanged)
+    def sections(self):
+        return [{"key": k, "title": t} for k, t, accion in SECCIONES if self.can(accion)]
 
     @Property(str, notify=stateChanged)
     def error(self):
