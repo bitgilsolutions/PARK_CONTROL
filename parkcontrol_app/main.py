@@ -1,0 +1,47 @@
+"""Arranque de ParkControl 3.0."""
+import os
+import sys
+
+from .db.conexion import abrir
+from .db.migraciones import migrar
+
+CARPETA_QML = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ui", "qml")
+
+
+def ruta_db():
+    """Junto al .exe (PyInstaller) o en la carpeta del proyecto; el mismo parkcontrol.db de la versión 2.0."""
+    if getattr(sys, "frozen", False):
+        base = os.path.dirname(sys.executable)
+    else:
+        base = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(base, "parkcontrol.db")
+
+
+def main(argv=None, ruta=None):
+    from PySide6.QtCore import QUrl
+    from PySide6.QtGui import QGuiApplication, QIcon
+    from PySide6.QtQml import QQmlApplicationEngine
+    from PySide6.QtQuickControls2 import QQuickStyle
+
+    from .ui.viewmodels.session import SessionVM
+
+    ruta = ruta or ruta_db()
+    con = abrir(ruta)
+    migrar(con, ruta)
+    QQuickStyle.setStyle("Basic")
+    app = QGuiApplication(argv if argv is not None else sys.argv)
+    app.setApplicationName("ParkControl")
+    icono = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "parkcontrol.ico")
+    if os.path.exists(icono):
+        app.setWindowIcon(QIcon(icono))
+    engine = QQmlApplicationEngine()
+    sesion = SessionVM(con)
+    engine.rootContext().setContextProperty("session", sesion)
+    engine.load(QUrl.fromLocalFile(os.path.join(CARPETA_QML, "Main.qml")))
+    if not engine.rootObjects():
+        return 1
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
