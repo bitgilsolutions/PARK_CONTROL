@@ -26,8 +26,23 @@ def usuarios(con):
     a = Auth(con)
     for nombre, rol in (("admin1", "admin"), ("caja1", "cajero"), ("super1", "supervisor")):
         a.crear_usuario(nombre, "secreto1", rol)
-    return {rol: a.login(nombre, "secreto1")
-            for nombre, rol in (("admin1", "admin"), ("caja1", "cajero"), ("super1", "supervisor"))}
+    u = {rol: a.login(nombre, "secreto1")
+         for nombre, rol in (("admin1", "admin"), ("caja1", "cajero"), ("super1", "supervisor"))}
+    from parkcontrol_app.services.caja import CajaService
+    CajaService(con).abrir_turno(u["cajero"])  # el cajero por defecto ya tiene su turno abierto
+    return u
+
+
+@pytest.fixture
+def nuevo_cajero(con):
+    """Fabrica de cajeros SIN turno abierto."""
+    from parkcontrol_app.services.auth import Auth
+    a = Auth(con)
+
+    def crear(nombre):
+        a.crear_usuario(nombre, "secreto1", "cajero")
+        return a.login(nombre, "secreto1")
+    return crear
 
 
 @pytest.fixture

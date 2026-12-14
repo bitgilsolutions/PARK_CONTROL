@@ -9,6 +9,7 @@ from ..core.tiempo import FMT_F, FMT_H, minutos
 from ..core.validacion import solo_digitos, validar
 from . import auditoria
 from .auth import PERMISOS
+from .caja import turno_abierto_de
 
 FMT_ENTRADA = f"{FMT_F} {FMT_H}"
 CAPACIDAD_MAX = 500
@@ -185,14 +186,17 @@ class ParqueoService:
         e = self._estadia(estadia_id)
         if e["salida"] is not None:
             raise ValueError("Ese vehículo ya salió del parqueo.")
+        turno = turno_abierto_de(self.con, u.id, self.pid)
+        if turno is None and u.rol == "cajero":
+            raise ValueError("Abre tu turno de caja antes de cobrar.")
         tarifas = self.tarifas()
         info = info_cobro(_a_dt(e["entrada"]), None, ahora, e["tipo"], tarifas, self._politica())
         numero = self.con.execute("SELECT numero FROM espacios WHERE id=?", (e["espacio_id"],)).fetchone()
         negocio = self.con.execute("SELECT nombre FROM parqueos WHERE id=?", (self.pid,)).fetchone()[0]
         est = dict(e, espacio=numero[0] if numero else 0)
         try:
-            self.con.execute("UPDATE estadias SET salida=?, total=?, cajero_id=? WHERE id=?",
-                             (ahora.strftime(FMT_ENTRADA), info.total, u.id, estadia_id))
+            self.con.execute("UPDATE estadias SET salida=?, total=?, cajero_id=?, turno_id=? WHERE id=?",
+                             (ahora.strftime(FMT_ENTRADA), info.total, u.id, turno, estadia_id))
             auditoria.registrar(self.con, u, "salida", f"{e['placa']} cobro {info.total}", ahora)
         except Exception:
             self.con.rollback()
