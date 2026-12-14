@@ -115,6 +115,7 @@ def test_main_qml_carga_sin_errores(con):
 
     from parkcontrol_app.services.parqueo import ParqueoService
     from parkcontrol_app.ui.viewmodels.mapa import MapaVM
+    from parkcontrol_app.ui.viewmodels.operacion import OperacionVM
     QQuickStyle.setStyle("Basic")
     app = QGuiApplication.instance() or QGuiApplication([])
     engine = QQmlApplicationEngine()
@@ -122,7 +123,9 @@ def test_main_qml_carga_sin_errores(con):
     engine.warnings.connect(lambda ws: avisos.extend(w.toString() for w in ws))
     sesion = SessionVM(con)
     engine.rootContext().setContextProperty("session", sesion)
-    engine.rootContext().setContextProperty("mapa", MapaVM(ParqueoService(con), auto=False))
+    mapa = MapaVM(ParqueoService(con), auto=False)
+    engine.rootContext().setContextProperty("mapa", mapa)
+    engine.rootContext().setContextProperty("operacion", OperacionVM(ParqueoService(con), sesion, mapa))
     engine.load(QUrl.fromLocalFile(os.path.abspath(os.path.join(QML_DIR, "Main.qml"))))
     app.processEvents()
     assert engine.rootObjects(), avisos

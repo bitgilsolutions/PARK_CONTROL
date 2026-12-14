@@ -180,6 +180,19 @@ class ParqueoService:
             raise
         return cur.lastrowid
 
+    def previsualizar_salida(self, estadia_id, ahora=None):
+        """Lo que se cobraría ahora, sin cerrar la estadía ni tocar nada."""
+        ahora = (ahora or datetime.now()).replace(second=0, microsecond=0)
+        e = self._estadia(estadia_id)
+        if e["salida"] is not None:
+            raise ValueError("Ese vehículo ya salió del parqueo.")
+        tarifas = self.tarifas()
+        info = info_cobro(_a_dt(e["entrada"]), None, ahora, e["tipo"], tarifas, self._politica())
+        numero = self.con.execute("SELECT numero FROM espacios WHERE id=?", (e["espacio_id"],)).fetchone()
+        return {"placa": e["placa"], "tipo": e["tipo"], "entrada": _a_dt(e["entrada"]),
+                "espacio": numero[0] if numero else 0, "minutos": info.minutos, "horas": info.horas,
+                "tarifa": tarifas.get(e["tipo"], 0), "total": info.total}
+
     def salida(self, u, estadia_id, ahora=None):
         self._exigir(u, "operar")
         ahora = (ahora or datetime.now()).replace(second=0, microsecond=0)

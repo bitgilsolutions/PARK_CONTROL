@@ -1,1 +1,11 @@
 singleton Theme 1.0 Theme.qml
+LoginView 1.0 LoginView.qml
+SetupAdminView 1.0 SetupAdminView.qml
+AppShell 1.0 AppShell.qml
+MapaView 1.0 MapaView.qml
+RegistroView 1.0 RegistroView.qml
+EntradaDialog 1.0 EntradaDialog.qml
+SalidaDialog 1.0 SalidaDialog.qml
+ReciboDialog 1.0 ReciboDialog.qml
+EditarDialog 1.0 EditarDialog.qml
+ConfirmDialog 1.0 ConfirmDialog.qml

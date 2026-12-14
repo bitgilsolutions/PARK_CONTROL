@@ -5,6 +5,14 @@ import "components"
 Item {
     id: root
     property string screenKey: "shell"
+    property string seccion: "mapa"
+    readonly property bool puedeOperar: session.can("operar")
+
+    Shortcut {
+        sequence: "Ctrl+N"
+        enabled: root.puedeOperar
+        onActivated: entrada.abrir(0)
+    }
 
     Rectangle { anchors.fill: parent; color: Theme.bg }
 
@@ -39,6 +47,40 @@ Item {
         }
 
         Row {
+            anchors.centerIn: parent
+            spacing: 8
+            Repeater {
+                model: [ { k: "mapa", t: "Mapa" }, { k: "registros", t: "Registros" } ]
+                delegate: Rectangle {
+                    id: tab
+                    required property var modelData
+                    readonly property bool activa: root.seccion === modelData.k
+                    width: tabText.implicitWidth + 36
+                    height: 40
+                    radius: 20
+                    color: activa ? Theme.accent : (tabArea.containsMouse ? Theme.surface3 : "transparent")
+                    Behavior on color { ColorAnimation { duration: Theme.fast } }
+                    Text {
+                        id: tabText
+                        anchors.centerIn: parent
+                        text: tab.modelData.t
+                        color: tab.activa ? Theme.accentText : Theme.text
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 15
+                        font.weight: Font.DemiBold
+                    }
+                    MouseArea {
+                        id: tabArea
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.seccion = tab.modelData.k
+                    }
+                }
+            }
+        }
+
+        Row {
             anchors.verticalCenter: parent.verticalCenter
             anchors.right: parent.right
             anchors.rightMargin: 24
@@ -47,6 +89,12 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 Text { anchors.right: parent.right; text: session.userName; color: Theme.text; font.family: Theme.fontFamily; font.pixelSize: 15; font.weight: Font.DemiBold }
                 Text { anchors.right: parent.right; text: session.roleText; color: Theme.muted; font.family: Theme.fontFamily; font.pixelSize: 12 }
+            }
+            AppButton {
+                visible: root.puedeOperar
+                implicitHeight: 40
+                text: "+ Nueva entrada"
+                onClicked: entrada.abrir(0)
             }
             AppButton {
                 primary: false
@@ -69,9 +117,31 @@ Item {
         anchors.top: bar.bottom
         anchors.bottom: parent.bottom
         width: parent.width
+
         MapaView {
-            id: tablero
             anchors.fill: parent
+            opacity: root.seccion === "mapa" ? 1 : 0
+            visible: opacity > 0.01
+            Behavior on opacity { NumberAnimation { duration: Theme.normal } }
+            onEspacioActivado: function (numero, ocupado, estadiaId, placa) {
+                if (!root.puedeOperar) return
+                if (ocupado) salida.abrir(estadiaId)
+                else entrada.abrir(numero)
+            }
+        }
+        RegistroView {
+            anchors.fill: parent
+            opacity: root.seccion === "registros" ? 1 : 0
+            visible: opacity > 0.01
+            Behavior on opacity { NumberAnimation { duration: Theme.normal } }
+            onCobrarSolicitado: function (id) { salida.abrir(id) }
         }
     }
+
+    EntradaDialog { id: entrada }
+    SalidaDialog {
+        id: salida
+        onCobrado: function (texto, total) { recibo.mostrar(texto, total) }
+    }
+    ReciboDialog { id: recibo }
 }

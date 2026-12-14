@@ -199,3 +199,24 @@ def test_operaciones_quedan_en_auditoria(con, svc, usuarios):
     acciones = [f["accion"] for f in auditoria.listar(con)]
     assert acciones[:2] == ["salida", "entrada"]
     assert auditoria.listar(con)[0]["usuario_id"] == c.id
+
+
+def test_previsualizar_salida_no_cierra_y_coincide_con_el_cobro(con, svc, usuarios):
+    t0 = datetime(2026, 12, 14, 19, 0)
+    eid = svc.entrada(usuarios["cajero"], {"placa": "A1", "tipo": "Carro"}, ahora=t0)
+    previa = svc.previsualizar_salida(eid, ahora=t0 + timedelta(minutes=90))
+    assert (previa["minutos"], previa["horas"], previa["tarifa"], previa["total"]) == (90, 2, 50, 100)
+    assert previa["placa"] == "A1" and previa["tipo"] == "Carro" and previa["espacio"] == 1
+    assert con.execute("SELECT salida FROM estadias WHERE id=?", (eid,)).fetchone()[0] is None
+    recibo = svc.salida(usuarios["cajero"], eid, ahora=t0 + timedelta(minutes=90))
+    assert recibo.total == previa["total"]
+
+
+def test_previsualizar_salida_de_estadia_cerrada_o_inexistente(svc, usuarios):
+    t0 = datetime(2026, 12, 14, 19, 0)
+    eid = svc.entrada(usuarios["cajero"], {"placa": "A1", "tipo": "Carro"}, ahora=t0)
+    svc.salida(usuarios["cajero"], eid, ahora=t0 + timedelta(minutes=5))
+    with pytest.raises(ValueError, match="ya salió"):
+        svc.previsualizar_salida(eid)
+    with pytest.raises(ValueError, match="no existe"):
+        svc.previsualizar_salida(999)
