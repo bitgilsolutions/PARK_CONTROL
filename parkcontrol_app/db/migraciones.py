@@ -14,7 +14,8 @@ DDL_V3 = [
     "CREATE TABLE zonas(id INTEGER PRIMARY KEY, parqueo_id INTEGER NOT NULL REFERENCES parqueos(id), "
     "nombre TEXT NOT NULL)",
     "CREATE TABLE espacios(id INTEGER PRIMARY KEY, parqueo_id INTEGER NOT NULL REFERENCES parqueos(id), "
-    "zona_id INTEGER NOT NULL REFERENCES zonas(id), numero INTEGER NOT NULL, UNIQUE(parqueo_id, numero))",
+    "zona_id INTEGER NOT NULL REFERENCES zonas(id), numero INTEGER NOT NULL, "
+    "activo INTEGER NOT NULL DEFAULT 1, UNIQUE(parqueo_id, numero))",
     "CREATE TABLE usuarios(id INTEGER PRIMARY KEY, parqueo_id INTEGER REFERENCES parqueos(id), "
     "usuario TEXT NOT NULL UNIQUE COLLATE NOCASE, nombre TEXT NOT NULL DEFAULT '', "
     "rol TEXT NOT NULL CHECK(rol IN ('admin','cajero','supervisor')), clave_hash TEXT NOT NULL, "
