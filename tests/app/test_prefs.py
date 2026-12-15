@@ -50,9 +50,9 @@ def test_cada_paleta_y_cada_posicion_existe_en_el_tema_qml():
 def test_exponer_mantiene_vivos_los_objetos_que_solo_vive_qml(con):
     """Regresión: objetos pasados a QML sin referencia en Python se recogían y QML veía null."""
     import gc
-    import os
-    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-    from PySide6.QtCore import QCoreApplication, QUrl
+
+    from PySide6.QtCore import QUrl
+    from PySide6.QtGui import QGuiApplication
     from PySide6.QtQml import QQmlComponent, QQmlEngine
 
     from parkcontrol_app.main import exponer
@@ -60,7 +60,8 @@ def test_exponer_mantiene_vivos_los_objetos_que_solo_vive_qml(con):
     from parkcontrol_app.ui.viewmodels.operacion import OperacionVM
     from parkcontrol_app.ui.viewmodels.session import SessionVM
 
-    app = QCoreApplication.instance() or QCoreApplication([])
+    # QGuiApplication (no QCoreApplication): las pruebas de Qt Quick que corren después reutilizan la instancia
+    app = QGuiApplication.instance() or QGuiApplication([])
     engine = QQmlEngine()
     svc = ParqueoService(con)
     exponer(engine, operacion=OperacionVM(svc, SessionVM(con), None), prefs=PrefsVM(con))
