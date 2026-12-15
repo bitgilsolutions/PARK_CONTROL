@@ -170,9 +170,8 @@ def test_dialogos_qml_cargan(con, svc, usuarios, reloj):
     avisos = []
     engine.warnings.connect(lambda ws: avisos.extend(w.toString() for w in ws))
     ctx = engine.rootContext()
-    ctx.setContextProperty("session", sesion)
-    ctx.setContextProperty("mapa", mapa)
-    ctx.setContextProperty("operacion", op)
+    from parkcontrol_app.main import exponer
+    exponer(engine, session=sesion, mapa=mapa, operacion=op)
     for nombre in ("EntradaDialog", "SalidaDialog", "ReciboDialog", "EditarDialog", "ConfirmDialog", "RegistroView"):
         comp = QQmlComponent(engine, QUrl.fromLocalFile(os.path.abspath(os.path.join(QML_DIR, nombre + ".qml"))))
         obj = comp.create()

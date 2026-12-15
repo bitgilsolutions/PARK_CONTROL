@@ -17,6 +17,17 @@ def ruta_db():
     return os.path.join(base, "parkcontrol.db")
 
 
+def exponer(engine, **objetos):
+    """Pone objetos de Python a disposición de QML y los mantiene vivos.
+
+    QML no es dueño de lo que recibe con setContextProperty: si Python no guarda una referencia, el recolector
+    de basura destruye el objeto y QML lo ve como null (listas vacías, botones que no responden).
+    """
+    for nombre, objeto in objetos.items():
+        engine.rootContext().setContextProperty(nombre, objeto)
+    engine._objetos_expuestos = dict(getattr(engine, "_objetos_expuestos", {}), **objetos)
+
+
 def main(argv=None, ruta=None):
     from PySide6.QtCore import QUrl
     from PySide6.QtGui import QGuiApplication, QIcon
@@ -41,13 +52,10 @@ def main(argv=None, ruta=None):
         app.setWindowIcon(QIcon(icono))
     engine = QQmlApplicationEngine()
     sesion = SessionVM(con)
-    engine.rootContext().setContextProperty("session", sesion)
-    mapa = MapaVM(ParqueoService(con))
-    engine.rootContext().setContextProperty("mapa", mapa)
     servicio = ParqueoService(con)
-    engine.rootContext().setContextProperty("operacion", OperacionVM(servicio, sesion, mapa))
-    engine.rootContext().setContextProperty("admin", AdminVM(con, servicio, sesion, mapa))
-    engine.rootContext().setContextProperty("prefs", PrefsVM(con))
+    mapa = MapaVM(servicio)
+    exponer(engine, session=sesion, mapa=mapa, operacion=OperacionVM(servicio, sesion, mapa),
+            admin=AdminVM(con, servicio, sesion, mapa), prefs=PrefsVM(con))
     engine.load(QUrl.fromLocalFile(os.path.join(CARPETA_QML, "Main.qml")))
     if not engine.rootObjects():
         return 1

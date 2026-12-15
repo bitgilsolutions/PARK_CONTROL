@@ -45,3 +45,29 @@ def test_cada_paleta_y_cada_posicion_existe_en_el_tema_qml():
     for clave in PALETAS:
         assert re.search(rf'"{clave}"\s*:', src), clave
     assert set(MENUS) == {"izquierda", "arriba", "abajo"} and "Segoe UI" in FUENTES
+
+
+def test_exponer_mantiene_vivos_los_objetos_que_solo_vive_qml(con):
+    """Regresión: objetos pasados a QML sin referencia en Python se recogían y QML veía null."""
+    import gc
+    import os
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtCore import QCoreApplication, QUrl
+    from PySide6.QtQml import QQmlComponent, QQmlEngine
+
+    from parkcontrol_app.main import exponer
+    from parkcontrol_app.services.parqueo import ParqueoService
+    from parkcontrol_app.ui.viewmodels.operacion import OperacionVM
+    from parkcontrol_app.ui.viewmodels.session import SessionVM
+
+    app = QCoreApplication.instance() or QCoreApplication([])
+    engine = QQmlEngine()
+    svc = ParqueoService(con)
+    exponer(engine, operacion=OperacionVM(svc, SessionVM(con), None), prefs=PrefsVM(con))
+    gc.collect()
+    comp = QQmlComponent(engine)
+    comp.setData(b"import QtQml\nQtObject { property int n: operacion.tipos.length;"
+                 b" property string m: prefs.cargar().menu }", QUrl())
+    obj = comp.create(engine.rootContext())
+    app.processEvents()
+    assert obj.property("n") == 10 and obj.property("m") == "izquierda"

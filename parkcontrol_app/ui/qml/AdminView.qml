@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Dialogs
+import QtCore
 import "."
 import "components"
 
@@ -39,7 +40,7 @@ ScrollView {
         fileMode: FileDialog.SaveFile
         defaultSuffix: "db"
         nameFilters: ["Base de datos (*.db)"]
-        currentFile: "file:///parkcontrol-respaldo.db"
+        currentFolder: StandardPaths.writableLocation(StandardPaths.DocumentsLocation)
         onAccepted: {
             const msg = admin.respaldar(selectedFile.toString())
             root.malRespaldo = msg !== ""
