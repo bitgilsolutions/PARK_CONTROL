@@ -27,6 +27,7 @@ def main(argv=None, ruta=None):
     from .ui.viewmodels.admin import AdminVM
     from .ui.viewmodels.mapa import MapaVM
     from .ui.viewmodels.operacion import OperacionVM
+    from .ui.viewmodels.prefs import PrefsVM
     from .ui.viewmodels.session import SessionVM
 
     ruta = ruta or ruta_db()
@@ -46,6 +47,7 @@ def main(argv=None, ruta=None):
     servicio = ParqueoService(con)
     engine.rootContext().setContextProperty("operacion", OperacionVM(servicio, sesion, mapa))
     engine.rootContext().setContextProperty("admin", AdminVM(con, servicio, sesion, mapa))
+    engine.rootContext().setContextProperty("prefs", PrefsVM(con))
     engine.load(QUrl.fromLocalFile(os.path.join(CARPETA_QML, "Main.qml")))
     if not engine.rootObjects():
         return 1

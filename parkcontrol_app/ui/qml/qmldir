@@ -3,6 +3,8 @@ LoginView 1.0 LoginView.qml
 SetupAdminView 1.0 SetupAdminView.qml
 RecuperarView 1.0 RecuperarView.qml
 AppShell 1.0 AppShell.qml
+NavPanel 1.0 NavPanel.qml
+AparienciaDialog 1.0 AparienciaDialog.qml
 MapaView 1.0 MapaView.qml
 RegistroView 1.0 RegistroView.qml
 EntradaDialog 1.0 EntradaDialog.qml

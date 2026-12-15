@@ -238,6 +238,8 @@ def test_vistas_qml_cargan(con, svc, usuarios, reloj):
     ctx.setContextProperty("mapa", mapa)
     ctx.setContextProperty("operacion", OperacionVM(svc, sesion, mapa, reloj=reloj))
     ctx.setContextProperty("admin", adm)
+    from parkcontrol_app.ui.viewmodels.prefs import PrefsVM
+    ctx.setContextProperty("prefs", PrefsVM(con))
     for nombre in ("CajaView", "ReportesView", "AdminView", "AuditoriaView"):
         comp = QQmlComponent(engine, QUrl.fromLocalFile(os.path.abspath(os.path.join(QML_DIR, nombre + ".qml"))))
         obj = comp.create()

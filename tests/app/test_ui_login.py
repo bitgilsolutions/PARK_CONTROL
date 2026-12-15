@@ -128,6 +128,8 @@ def test_main_qml_carga_sin_errores(con):
     engine.rootContext().setContextProperty("mapa", mapa)
     engine.rootContext().setContextProperty("operacion", OperacionVM(ParqueoService(con), sesion, mapa))
     engine.rootContext().setContextProperty("admin", AdminVM(con, ParqueoService(con), sesion, mapa))
+    from parkcontrol_app.ui.viewmodels.prefs import PrefsVM
+    engine.rootContext().setContextProperty("prefs", PrefsVM(con))
     engine.load(QUrl.fromLocalFile(os.path.abspath(os.path.join(QML_DIR, "Main.qml"))))
     app.processEvents()
     assert engine.rootObjects(), avisos

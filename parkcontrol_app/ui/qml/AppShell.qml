@@ -1,5 +1,4 @@
 import QtQuick
-import QtQuick.Layouts
 import "."
 import "components"
 
@@ -7,7 +6,6 @@ Item {
     id: root
     property string screenKey: "shell"
     property string seccion: "mapa"
-    readonly property bool compacto: width < 1100
     readonly property bool puedeOperar: session.can("operar")
     function permitida(clave) {
         return session.sections.some(function (x) { return x.key === clave })
@@ -25,130 +23,72 @@ Item {
 
     Rectangle { anchors.fill: parent; color: Theme.bg }
 
-    Rectangle {
-        id: bar
-        width: parent.width
-        height: 68
-        color: Theme.surface
-        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: Theme.border }
+    // Posición del menú: izquierda (panel lateral), arriba o abajo (barra). Al moverlo se desliza a su nuevo lugar.
+    property string dock: "izquierda"
+    property string dockPendiente: "izquierda"
+    property bool colapsado: false
+    property bool moviendo: false
+    readonly property bool lateral: dock === "izquierda"
+    readonly property int tamMenu: lateral ? (colapsado ? 78 : 240) : 68
 
-        // La barra se adapta al ancho: primero se quita el texto de la marca y el nombre del usuario,
-        // luego se acortan los botones; las pestañas se desplazan si ya no caben. Nada se encima.
-        RowLayout {
-            anchors.fill: parent
-            anchors.leftMargin: 18
-            anchors.rightMargin: 18
-            spacing: 12
-
-            Row {
-                spacing: 10
-                Layout.alignment: Qt.AlignVCenter
-                Rectangle {
-                    width: 38; height: 38; radius: 11
-                    gradient: Gradient {
-                        GradientStop { position: 0; color: Theme.accent }
-                        GradientStop { position: 1; color: Theme.accentDeep }
-                    }
-                    Text { anchors.centerIn: parent; text: "P"; color: Theme.accentText; font.pixelSize: 21; font.weight: Font.Black; font.family: Theme.fontFamily }
-                }
-                Text {
-                    visible: !root.compacto
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "ParkControl"
-                    color: Theme.text
-                    font.family: Theme.fontFamily
-                    font.pixelSize: 21
-                    font.weight: Font.Bold
-                }
-            }
-
-            Flickable {
-                id: tabsFlick
-                Layout.fillWidth: true
-                Layout.preferredHeight: 44
-                Layout.alignment: Qt.AlignVCenter
-                contentWidth: tabsRow.width
-                contentHeight: height
-                clip: true
-                boundsBehavior: Flickable.StopAtBounds
-                flickableDirection: Flickable.HorizontalFlick
-                Row {
-                    id: tabsRow
-                    spacing: 6
-                    x: Math.max(0, (tabsFlick.width - width) / 2)
-                    anchors.verticalCenter: parent.verticalCenter
-                    Repeater {
-                        model: session.sections
-                        delegate: Rectangle {
-                            id: tab
-                            required property var modelData
-                            readonly property bool activa: root.seccion === modelData.key
-                            width: tabText.implicitWidth + (root.compacto ? 24 : 36)
-                            height: 40
-                            radius: 20
-                            color: activa ? Theme.accent : (tabArea.containsMouse ? Theme.surface3 : "transparent")
-                            Behavior on color { ColorAnimation { duration: Theme.fast } }
-                            Text {
-                                id: tabText
-                                anchors.centerIn: parent
-                                text: tab.modelData.title
-                                color: tab.activa ? Theme.accentText : Theme.text
-                                font.family: Theme.fontFamily
-                                font.pixelSize: root.compacto ? 14 : 15
-                                font.weight: Font.DemiBold
-                            }
-                            MouseArea {
-                                id: tabArea
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: root.seccion = tab.modelData.key
-                            }
-                        }
-                    }
-                }
-            }
-
-            Row {
-                spacing: 10
-                Layout.alignment: Qt.AlignVCenter
-                Column {
-                    visible: !root.compacto
-                    anchors.verticalCenter: parent.verticalCenter
-                    Text { anchors.right: parent.right; text: session.userName; color: Theme.text; font.family: Theme.fontFamily; font.pixelSize: 15; font.weight: Font.DemiBold }
-                    Text { anchors.right: parent.right; text: session.roleText; color: Theme.muted; font.family: Theme.fontFamily; font.pixelSize: 12 }
-                }
-                AppButton {
-                    visible: root.puedeOperar
-                    implicitHeight: 40
-                    implicitWidth: root.compacto ? 52 : 150
-                    text: root.compacto ? "+ P" : "+ Nueva entrada"
-                    onClicked: entrada.abrir(0)
-                }
-                AppButton {
-                    primary: false
-                    implicitHeight: 40
-                    implicitWidth: root.compacto ? 56 : 120
-                    text: root.compacto ? (Theme.dark ? "Claro" : "Oscuro") : (Theme.dark ? "Tema claro" : "Tema oscuro")
-                    onClicked: Theme.dark = !Theme.dark
-                }
-                AppButton {
-                    primary: false
-                    danger: true
-                    implicitHeight: 40
-                    implicitWidth: root.compacto ? 64 : 90
-                    text: "Salir"
-                    onClicked: session.logout()
-                }
-            }
-        }
+    function mover(destino) {
+        if (destino === dock || moviendo) return
+        dockPendiente = destino
+        cambio.restart()
     }
+    function siguienteDock() {
+        return dock === "izquierda" ? "arriba" : (dock === "arriba" ? "abajo" : "izquierda")
+    }
+    Component.onCompleted: {
+        const p = prefs.cargar()
+        dock = p.menu
+        dockPendiente = p.menu
+    }
+
+    SequentialAnimation {
+        id: cambio
+        ScriptAction { script: root.moviendo = true }
+        NumberAnimation { target: menu; property: "contenidoOpacity"; to: 0; duration: 130 }
+        ScriptAction { script: root.dock = root.dockPendiente }
+        PauseAnimation { duration: 340 }
+        NumberAnimation { target: menu; property: "contenidoOpacity"; to: 1; duration: 200 }
+        ScriptAction { script: root.moviendo = false }
+    }
+
+    NavPanel {
+        id: menu
+        dock: root.dock
+        seccion: root.seccion
+        colapsado: root.colapsado
+        puedeOperar: root.puedeOperar
+        x: 0
+        y: root.dock === "abajo" ? root.height - root.tamMenu : 0
+        width: root.lateral ? root.tamMenu : root.width
+        height: root.lateral ? root.height : root.tamMenu
+        z: 2
+        // solo anima al cambiar de posición o contraer; al redimensionar la ventana sigue sin retraso
+        Behavior on y { enabled: root.moviendo; NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+        Behavior on width { enabled: root.moviendo || root.colapsadoAnim; NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+        Behavior on height { enabled: root.moviendo; NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+        onElegir: function (clave) { root.seccion = clave }
+        onNuevaEntrada: entrada.abrir(0)
+        onMoverMenu: root.mover(root.siguienteDock())
+        onAbrirApariencia: apariencia.abrir()
+        onAlternarColapso: { root.colapsadoAnim = true; root.colapsado = !root.colapsado; colapsoFin.restart() }
+    }
+    property bool colapsadoAnim: false
+    Timer { id: colapsoFin; interval: 360; onTriggered: root.colapsadoAnim = false }
 
     Item {
         id: page
-        anchors.top: bar.bottom
-        anchors.bottom: parent.bottom
-        width: parent.width
+        x: root.lateral ? root.tamMenu : 0
+        y: root.dock === "arriba" ? root.tamMenu : 0
+        width: root.width - (root.lateral ? root.tamMenu : 0)
+        height: root.height - (root.lateral ? 0 : root.tamMenu)
+        Behavior on x { enabled: root.moviendo || root.colapsadoAnim; NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+        Behavior on y { enabled: root.moviendo; NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+        Behavior on width { enabled: root.moviendo || root.colapsadoAnim; NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
+        Behavior on height { enabled: root.moviendo; NumberAnimation { duration: 320; easing.type: Easing.OutCubic } }
 
         MapaView {
             anchors.fill: parent
@@ -188,4 +128,9 @@ Item {
         onCobrado: function (texto, total) { recibo.mostrar(texto, total) }
     }
     ReciboDialog { id: recibo }
+    AparienciaDialog {
+        id: apariencia
+        dockActual: root.dockPendiente
+        onMenuElegido: function (d) { root.mover(d) }
+    }
 }

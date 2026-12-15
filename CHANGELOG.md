@@ -10,9 +10,12 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 - "¿Olvidaste tu contraseña?": código de 6 dígitos por correo (vence en 10 minutos, 5 intentos). Correo por usuario y configuración del servidor SMTP en Administración (con envío de prueba). Esquema v4.
 - Tipos de vehículo nuevos (SUV, Van, Furgoneta, Tráiler) y selector en lista desplegable. Esquema v5.
 - Fondo animado del login con la ciudad al anochecer y el carrito que cruza la carretera (de ParkControl 2.0), también en la creación del administrador y en recuperar clave.
+- Menú en panel lateral animado (se puede contraer) que se mueve a la izquierda, arriba o abajo con un botón.
+- Apariencia: 6 paletas de color, modo claro/oscuro y 8 fuentes; se guardan en este equipo.
 - Barra superior adaptable: en ventanas pequeñas se compacta y las pestañas se desplazan en lugar de encimarse.
 
 ### Corregido
+- La lista de tipos de vehículo ahora es un desplegable propio que sí muestra las opciones.
 - El diálogo de nueva entrada ya no deja botones fuera del cuadro.
 - El fondo inicial de caja acepta "1,500" o "RD$ 250".
 

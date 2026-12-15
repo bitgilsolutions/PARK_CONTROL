@@ -59,6 +59,11 @@ Usuarios (crear, cambiar rol, restablecer clave, activar o desactivar), **tarifa
 
 Usa **Administración → Crear copia de seguridad** y guarda el archivo fuera de la computadora del parqueo. Para restaurar, cierra ParkControl y reemplaza `parkcontrol.db` por la copia.
 
+## Apariencia y menú
+
+- **🎨 Apariencia** (en el menú): modo claro u oscuro, paleta de colores, fuente y posición del menú. Los cambios se ven al instante.
+- **⇄ Mover menú**: pasa el menú de la izquierda a arriba, a abajo y otra vez a la izquierda. En el panel lateral, **« Contraer** lo deja solo con iconos.
+
 ## Claves y recuperación
 
 - Una clave válida tiene al menos 8 caracteres, una letra y un número, y no es una clave común ni contiene tu usuario. Mientras escribes verás el medidor de fuerza y los requisitos; el ojito muestra u oculta lo escrito.

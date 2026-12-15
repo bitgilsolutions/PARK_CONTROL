@@ -12,6 +12,8 @@ ApplicationWindow {
     title: "ParkControl"
     color: Theme.bg
 
+    Component.onCompleted: Theme.aplicar(prefs.cargar())
+
     Component { id: loginC; LoginView { onOlvido: { win.recuperando = true; win.ir() } } }
     Component { id: setupC; SetupAdminView {} }
     Component { id: shellC; AppShell {} }
