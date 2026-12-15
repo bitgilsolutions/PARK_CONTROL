@@ -3,6 +3,18 @@
 Todos los cambios importantes de ParkControl se anotan aquí.
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones usan [SemVer](https://semver.org/lang/es/).
 
+## [Sin publicar]
+
+### Añadido
+- Clave segura: mínimo 8 caracteres con letra y número, sin claves comunes ni el nombre de usuario; medidor de fuerza y lista de requisitos en vivo; ojito para ver u ocultar la clave.
+- "¿Olvidaste tu contraseña?": código de 6 dígitos por correo (vence en 10 minutos, 5 intentos). Correo por usuario y configuración del servidor SMTP en Administración (con envío de prueba). Esquema v4.
+- Tipos de vehículo nuevos (SUV, Van, Furgoneta, Tráiler) y selector en lista desplegable. Esquema v5.
+- Barra superior adaptable: en ventanas pequeñas se compacta y las pestañas se desplazan en lugar de encimarse.
+
+### Corregido
+- El diálogo de nueva entrada ya no deja botones fuera del cuadro.
+- El fondo inicial de caja acepta "1,500" o "RD$ 250".
+
 ## [3.0.0] - 2026-12-14
 
 Reescritura de la interfaz: ahora es una aplicación de escritorio moderna con **PySide6 (Qt Quick)**.

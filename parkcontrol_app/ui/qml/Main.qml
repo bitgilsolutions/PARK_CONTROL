@@ -12,18 +12,20 @@ ApplicationWindow {
     title: "ParkControl"
     color: Theme.bg
 
-    Component { id: loginC; LoginView {} }
+    Component { id: loginC; LoginView { onOlvido: { win.recuperando = true; win.ir() } } }
     Component { id: setupC; SetupAdminView {} }
     Component { id: shellC; AppShell {} }
+    Component { id: recuperarC; RecuperarView { onVolver: { win.recuperando = false; win.ir() } } }
+    property bool recuperando: false
 
     function pantalla() {
-        return session.loggedIn ? "shell" : (session.needsSetup ? "setup" : "login")
+        return session.loggedIn ? "shell" : (session.needsSetup ? "setup" : (win.recuperando ? "recuperar" : "login"))
     }
     function ir() {
         var k = pantalla()
         if (stack.currentItem && stack.currentItem.screenKey === k)
             return
-        stack.replace(k === "shell" ? shellC : (k === "setup" ? setupC : loginC))
+        stack.replace(k === "shell" ? shellC : (k === "setup" ? setupC : (k === "recuperar" ? recuperarC : loginC)))
     }
 
     StackView {

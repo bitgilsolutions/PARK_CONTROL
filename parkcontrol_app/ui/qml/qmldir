@@ -1,6 +1,7 @@
 singleton Theme 1.0 Theme.qml
 LoginView 1.0 LoginView.qml
 SetupAdminView 1.0 SetupAdminView.qml
+RecuperarView 1.0 RecuperarView.qml
 AppShell 1.0 AppShell.qml
 MapaView 1.0 MapaView.qml
 RegistroView 1.0 RegistroView.qml

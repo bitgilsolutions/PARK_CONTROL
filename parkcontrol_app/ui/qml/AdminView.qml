@@ -17,6 +17,9 @@ ScrollView {
     property string avisoRespaldo: ""
     property bool malRespaldo: false
     property string avisoUsuarios: ""
+    property var cfg: admin.correoConfig()
+    property string avisoCorreo: ""
+    property bool malCorreo: false
     property var tarifasIni: admin.tarifas()
     property var tarifasVals: ({})
 
@@ -98,6 +101,7 @@ ScrollView {
                             anchors.rightMargin: 12
                             spacing: 8
                             AppButton { text: "Rol"; primary: false; implicitHeight: 34; implicitWidth: 70; enabled: !u.modelData.propio; onClicked: dlgUsuario.cambiarRol(u.modelData) }
+                            AppButton { text: "Correo"; primary: false; implicitHeight: 34; implicitWidth: 80; onClicked: dlgUsuario.correoPara(u.modelData) }
                             AppButton { text: "Clave"; primary: false; implicitHeight: 34; implicitWidth: 80; onClicked: dlgUsuario.clavePara(u.modelData) }
                             AppButton {
                                 text: u.modelData.activo ? "Desactivar" : "Activar"
@@ -156,6 +160,68 @@ ScrollView {
                     Text { anchors.verticalCenter: parent.verticalCenter; text: root.avisoTarifas; color: root.malaTarifa ? Theme.bad : Theme.accent
                            font.family: Theme.fontFamily; font.pixelSize: 14 }
                 }
+            }
+        }
+
+        // ----- correo para recuperar claves -----
+        Rectangle {
+            width: parent.width
+            height: colCorreo.implicitHeight + 48
+            radius: 18
+            color: Theme.surface
+            border.width: 1
+            border.color: Theme.border
+            Column {
+                id: colCorreo
+                x: 24; y: 24
+                width: parent.width - 48
+                spacing: 10
+                Text { text: "Correo para recuperar claves"; color: Theme.text; font.family: Theme.fontFamily; font.pixelSize: 19; font.weight: Font.Bold }
+                Text { width: parent.width; wrapMode: Text.WordWrap; color: Theme.muted; font.family: Theme.fontFamily; font.pixelSize: 13
+                       text: "Datos de la cuenta que envía los códigos (por ejemplo Gmail: smtp.gmail.com, puerto 587, STARTTLS, y una contraseña de aplicación). La clave del correo se guarda solo en este equipo." }
+                Flow {
+                    width: parent.width
+                    spacing: 14
+                    AppField { id: smtpHost; width: 260; label: "Servidor SMTP"; text: root.cfg.host || ""; placeholder: "smtp.gmail.com" }
+                    AppField { id: smtpPuerto; width: 110; label: "Puerto"; text: root.cfg.puerto || "587" }
+                    AppField { id: smtpUsuario; width: 260; label: "Usuario del correo"; text: root.cfg.usuario || ""; placeholder: "tucuenta@gmail.com" }
+                    AppField { id: smtpClave; width: 260; label: root.cfg.tieneClave ? "Clave (vacío = conservar)" : "Clave del correo"; revealable: true }
+                    AppField { id: smtpRemitente; width: 260; label: "Remitente"; text: root.cfg.remitente || ""; placeholder: "ParkControl <tucuenta@gmail.com>" }
+                    Column {
+                        width: 200
+                        spacing: 6
+                        Text { text: "Seguridad"; color: Theme.muted; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium }
+                        TypeCombo { id: smtpSeg; width: parent.width; tipos: ["STARTTLS", "SSL", "Ninguna"]; current: ({ "starttls": "STARTTLS", "ssl": "SSL", "ninguna": "Ninguna" })[root.cfg.seguridad || "starttls"] }
+                    }
+                }
+                Row {
+                    spacing: 12
+                    AppButton {
+                        text: "Guardar correo"
+                        onClicked: {
+                            const seg = ({ "STARTTLS": "starttls", "SSL": "ssl", "Ninguna": "ninguna" })[smtpSeg.current]
+                            const msg = admin.guardarCorreoConfig({ host: smtpHost.text, puerto: smtpPuerto.text, usuario: smtpUsuario.text,
+                                                                     clave: smtpClave.text, seguridad: seg, remitente: smtpRemitente.text })
+                            root.malCorreo = msg !== ""
+                            root.avisoCorreo = msg === "" ? "Correo guardado." : msg
+                            if (msg === "") { smtpClave.text = ""; root.cfg = admin.correoConfig() }
+                        }
+                    }
+                    AppField { id: pruebaDestino; width: 240; label: "Enviar prueba a"; placeholder: "tu@correo.com" }
+                    AppButton {
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 4
+                        text: "Enviar prueba"
+                        primary: false
+                        onClicked: {
+                            const msg = admin.probarCorreo(pruebaDestino.text)
+                            root.malCorreo = msg !== ""
+                            root.avisoCorreo = msg === "" ? "Correo de prueba enviado. Revisa la bandeja (y el spam)." : msg
+                        }
+                    }
+                }
+                Text { visible: root.avisoCorreo !== ""; width: parent.width; wrapMode: Text.WordWrap; text: root.avisoCorreo
+                       color: root.malCorreo ? Theme.bad : Theme.accent; font.family: Theme.fontFamily; font.pixelSize: 14 }
             }
         }
 

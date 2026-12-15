@@ -59,6 +59,13 @@ Usuarios (crear, cambiar rol, restablecer clave, activar o desactivar), **tarifa
 
 Usa **Administración → Crear copia de seguridad** y guarda el archivo fuera de la computadora del parqueo. Para restaurar, cierra ParkControl y reemplaza `parkcontrol.db` por la copia.
 
+## Claves y recuperación
+
+- Una clave válida tiene al menos 8 caracteres, una letra y un número, y no es una clave común ni contiene tu usuario. Mientras escribes verás el medidor de fuerza y los requisitos; el ojito muestra u oculta lo escrito.
+- En el inicio de sesión, **¿Olvidaste tu contraseña?** envía un código de 6 dígitos al correo registrado (vale 10 minutos).
+- Para que funcione, un administrador debe configurar el correo en **Administración → Correo para recuperar claves** y cada usuario debe tener su correo (botón **Correo**). Usa **Enviar prueba** para comprobarlo.
+- Si el único administrador olvida su clave antes de configurar el correo, no hay recuperación automática.
+
 ## 10. Problemas frecuentes
 
 | Problema | Solución |

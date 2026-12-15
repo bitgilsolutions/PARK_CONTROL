@@ -44,7 +44,7 @@ Item {
         id: card
         property real entrance: 28
         width: 440
-        height: column.implicitHeight + 64
+        height: Math.min(column.implicitHeight + 64, root.height - 24)
         radius: 26
         color: Theme.surface
         border.width: 1
@@ -68,10 +68,16 @@ Item {
         }
         Component.onCompleted: enter.start()
 
+        Flickable {
+            anchors.fill: parent
+            anchors.margins: 0
+            contentHeight: column.implicitHeight + 64
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
         Column {
             id: column
             x: 32; y: 32
-            width: parent.width - 64
+            width: card.width - 64
             spacing: 16
 
             Row {
@@ -119,6 +125,7 @@ Item {
                 font.family: Theme.fontFamily
                 font.pixelSize: 14
             }
+        }
         }
     }
 }
