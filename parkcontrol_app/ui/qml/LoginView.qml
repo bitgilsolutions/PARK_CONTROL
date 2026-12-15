@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic
 import "."
 import "components"
 
@@ -10,7 +11,7 @@ AuthScaffold {
     error: session.error
 
     function enviar() {
-        session.login(fUsuario.text, fClave.text)
+        session.loginRecordando(fUsuario.text, fClave.text, recordar.checked)
         fClave.text = ""
         fClave.forceFocus()
     }
@@ -29,6 +30,28 @@ AuthScaffold {
         placeholder: "tu clave"
         revealable: true
         onAccepted: root.enviar()
+    }
+    CheckBox {
+        id: recordar
+        text: "Recordar usuario"
+        checked: session.usuarioRecordado() !== ""
+        font.family: Theme.fontFamily
+        font.pixelSize: 14
+        contentItem: Text {
+            text: recordar.text
+            color: Theme.text
+            font: recordar.font
+            leftPadding: recordar.indicator.width + 10
+            verticalAlignment: Text.AlignVCenter
+        }
+        indicator: Rectangle {
+            width: 22; height: 22; radius: 6
+            y: (recordar.height - height) / 2
+            color: recordar.checked ? Theme.accent : Theme.surface2
+            border.width: 1
+            border.color: recordar.checked ? Theme.accent : Theme.border
+            Text { anchors.centerIn: parent; visible: recordar.checked; text: "✓"; color: Theme.accentText; font.pixelSize: 15; font.weight: Font.Black }
+        }
     }
     AppButton {
         width: parent.width
@@ -52,5 +75,8 @@ AuthScaffold {
             onClicked: root.olvido()
         }
     }
-    Component.onCompleted: fUsuario.forceFocus()
+    Component.onCompleted: {
+        fUsuario.text = session.usuarioRecordado()
+        if (fUsuario.text !== "") fClave.forceFocus(); else fUsuario.forceFocus()
+    }
 }

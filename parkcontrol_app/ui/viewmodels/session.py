@@ -94,6 +94,24 @@ class SessionVM(QObject):
         auditoria.registrar(self._con, u, "crear_admin", f"primer administrador {u.usuario}")
         self._set(u)
 
+    @Slot(str, str, bool)
+    def loginRecordando(self, usuario, clave, recordar):
+        """Inicia sesión; si entra, guarda (o borra) el nombre de usuario recordado. Nunca guarda la clave."""
+        self.login(usuario, clave)
+        if self._usuario is None:
+            return
+        if recordar:
+            self._con.execute("INSERT OR REPLACE INTO config(parqueo_id, clave, valor) VALUES(1, 'usuario_recordado', ?)",
+                              (self._usuario.usuario,))
+        else:
+            self._con.execute("DELETE FROM config WHERE parqueo_id=1 AND clave='usuario_recordado'")
+        self._con.commit()
+
+    @Slot(result=str)
+    def usuarioRecordado(self):
+        f = self._con.execute("SELECT valor FROM config WHERE parqueo_id=1 AND clave='usuario_recordado'").fetchone()
+        return f[0] if f else ""
+
     @Slot()
     def logout(self):
         if self._usuario:

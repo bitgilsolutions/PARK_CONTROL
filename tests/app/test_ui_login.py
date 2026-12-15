@@ -196,3 +196,21 @@ def test_pedir_codigo_sin_correo_configurado_explica_que_hacer(con):
     r = s.pedirCodigo("admin")
     assert r["ok"] is False and "no está configurado" in r["mensaje"]
     assert "no es válido" in s.restablecerClave("", "123456", "Nueva1234", "Nueva1234")
+
+
+# ---------- recordar usuario ----------
+def test_recordar_usuario_solo_si_el_login_funciona_y_se_puede_olvidar(con):
+    from parkcontrol_app.ui.viewmodels.session import SessionVM
+    s = SessionVM(con, correo=_Buzon())
+    s.createAdmin("admin", "", "", "secreto1", "secreto1")
+    s.logout()
+    assert s.usuarioRecordado() == ""
+    s.loginRecordando("admin", "mala", True)
+    assert s.loggedIn is False and s.usuarioRecordado() == ""
+    s.loginRecordando("admin", "secreto1", True)
+    assert s.loggedIn and s.usuarioRecordado() == "admin"
+    s.logout()
+    assert SessionVM(con, correo=_Buzon()).usuarioRecordado() == "admin"  # sobrevive al reinicio
+    assert "secreto1" not in str(con.execute("SELECT * FROM config").fetchall())  # nunca guarda la clave
+    s.loginRecordando("admin", "secreto1", False)
+    assert s.usuarioRecordado() == ""
