@@ -4,9 +4,9 @@ from dataclasses import dataclass
 
 from .tiempo import minutos
 
-TIPOS = ("Motocicleta", "Carro", "Jeepeta", "Camioneta", "Camión", "Otro")
-TARIFAS_INICIALES = {"Motocicleta": 25, "Carro": 50, "Jeepeta": 75,
-                     "Camioneta": 100, "Camión": 150, "Otro": 50}
+TIPOS = ("Motocicleta", "Carro", "Jeepeta", "SUV", "Camioneta", "Van", "Furgoneta", "Camión", "Tráiler", "Otro")
+TARIFAS_INICIALES = {"Motocicleta": 25, "Carro": 50, "Jeepeta": 75, "SUV": 75, "Camioneta": 100, "Van": 100,
+                     "Furgoneta": 100, "Camión": 150, "Tráiler": 250, "Otro": 50}
 
 
 @dataclass(frozen=True)

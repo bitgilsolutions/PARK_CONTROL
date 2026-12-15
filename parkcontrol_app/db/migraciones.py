@@ -6,7 +6,7 @@ from datetime import datetime
 from ..core.cobro import TARIFAS_INICIALES, TIPOS
 from ..core.tiempo import FMT_F, salida_manual
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 CAPACIDAD_POR_DEFECTO = 40
 
 DDL_V3 = [
@@ -135,6 +135,10 @@ def migrar(con, ruta):
         if version < 4:
             for sql in DDL_V4:
                 con.execute(sql)
+        if version < 5:  # tipos de vehículo nuevos (SUV, Van, Furgoneta, Tráiler): no toca los precios existentes
+            for tipo in TIPOS:
+                con.execute("INSERT OR IGNORE INTO tarifas SELECT 1, ?, ? WHERE NOT EXISTS "
+                            "(SELECT 1 FROM tarifas WHERE tipo=?)", (tipo, TARIFAS_INICIALES[tipo], tipo))
         con.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
         con.commit()
     except Exception:

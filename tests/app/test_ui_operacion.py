@@ -152,7 +152,7 @@ def test_editar_y_eliminar_solo_admin(con, svc, usuarios, reloj):
 
 
 def test_tipos_y_tarifas_para_los_dialogos(op):
-    assert op.tipos[:2] == ["Motocicleta", "Carro"] and len(op.tipos) == 6
+    assert op.tipos[:2] == ["Motocicleta", "Carro"] and len(op.tipos) == 10 and "SUV" in op.tipos
     assert op.tarifaDe("Carro") == 50 and op.tarifaDe("Camión") == 150
 
 

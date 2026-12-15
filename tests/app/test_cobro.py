@@ -7,8 +7,9 @@ from parkcontrol_app.core.tiempo import (fmt_duracion, minutos, money, norm_fech
 
 
 def test_tipos_y_tarifas_iniciales():
-    assert TIPOS == ("Motocicleta", "Carro", "Jeepeta", "Camioneta", "Camión", "Otro")
-    assert T == {"Motocicleta": 25, "Carro": 50, "Jeepeta": 75, "Camioneta": 100, "Camión": 150, "Otro": 50}
+    assert TIPOS == ("Motocicleta", "Carro", "Jeepeta", "SUV", "Camioneta", "Van", "Furgoneta", "Camión", "Tráiler", "Otro")
+    assert T == {"Motocicleta": 25, "Carro": 50, "Jeepeta": 75, "SUV": 75, "Camioneta": 100, "Van": 100,
+                 "Furgoneta": 100, "Camión": 150, "Tráiler": 250, "Otro": 50}
 
 
 def test_calcular_minimo_una_hora():

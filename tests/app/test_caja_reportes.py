@@ -129,3 +129,18 @@ def test_exportar_csv_vacio_crea_archivo(tmp_path):
     ruta = str(tmp_path / "vacio.csv")
     exportar_csv([], ruta)
     assert open(ruta, "rb").read() == b"\xef\xbb\xbf"
+
+
+def test_fondo_acepta_formato_de_dinero_escrito_a_mano(con, usuarios):
+    from parkcontrol_app.services.caja import CajaService
+    from parkcontrol_app.services.auth import Auth
+    c = CajaService(con)
+    u = Auth(con).login("caja1", "secreto1")
+    c.cerrar_turno(u, c.turno_abierto(u)) if c.turno_abierto(u) else None
+    for escrito, esperado in (("1,500", 1500.0), (" RD$ 250.50 ", 250.5), ("500", 500.0)):
+        tid = c.abrir_turno(u, escrito)
+        assert con.execute("SELECT fondo FROM turnos_caja WHERE id=?", (tid,)).fetchone()[0] == esperado
+        c.cerrar_turno(u, tid)
+    import pytest
+    with pytest.raises(ValueError, match="número"):
+        c.abrir_turno(u, "mucho")

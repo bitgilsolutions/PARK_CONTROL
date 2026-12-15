@@ -38,11 +38,11 @@ def ruta_v2(tmp_path):
     return ruta
 
 
-def test_base_nueva_crea_esquema_v4(con):
-    assert con.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION == 4
+def test_base_nueva_crea_esquema_v5(con):
+    assert con.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION == 5
     nombres = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert TABLAS <= nombres
-    assert con.execute("SELECT COUNT(*) FROM tarifas").fetchone()[0] == 6
+    assert con.execute("SELECT COUNT(*) FROM tarifas").fetchone()[0] == 10
     assert con.execute("SELECT COUNT(*) FROM espacios").fetchone()[0] == 40
 
 
@@ -56,7 +56,7 @@ def test_migra_v2_conserva_vehiculos_y_tarifas(ruta_v2):
     assert a1["nombre"] == "Ana"
     assert filas[1]["salida"] is None
     tarifas = {r["tipo"]: r["precio"] for r in con.execute("SELECT * FROM tarifas")}
-    assert tarifas["Carro"] == 60 and tarifas["Camión"] == 150 and len(tarifas) == 6
+    assert tarifas["Carro"] == 60 and tarifas["Camión"] == 150 and len(tarifas) == 10
     assert con.execute("SELECT nombre FROM parqueos WHERE id=1").fetchone()[0] == "Mi Parqueo"
     assert con.execute("SELECT COUNT(*) FROM espacios").fetchone()[0] == 10
     assert con.execute("SELECT COUNT(*) FROM usuarios").fetchone()[0] == 0  # la clave unica no se migra
@@ -109,7 +109,7 @@ def test_respaldo_produce_base_abrible(con, tmp_path):
     destino = str(tmp_path / "copia.db")
     respaldo(con, destino)
     c = sqlite3.connect(destino)
-    assert c.execute("SELECT COUNT(*) FROM tarifas").fetchone()[0] == 6
+    assert c.execute("SELECT COUNT(*) FROM tarifas").fetchone()[0] == 10
     c.close()
 
 
@@ -123,8 +123,22 @@ def test_v4_agrega_correo_y_recuperaciones_sin_perder_usuarios(tmp_path):
     c.execute("PRAGMA user_version=3")
     c.commit()
     migrar(c, ruta)
-    assert c.execute("PRAGMA user_version").fetchone()[0] == 4
+    assert c.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION
     assert c.execute("SELECT usuario, correo FROM usuarios").fetchone()[:] == ("ana", "")
     assert c.execute("SELECT COUNT(*) FROM recuperaciones").fetchone()[0] == 0
     migrar(c, ruta)  # idempotente
+    c.close()
+
+
+def test_v5_agrega_los_tipos_nuevos_a_una_base_v4_sin_tocar_precios(tmp_path):
+    ruta = str(tmp_path / "v4.db")
+    c = abrir(ruta)
+    migrar(c, ruta)
+    c.execute("DELETE FROM tarifas WHERE tipo IN ('SUV','Van','Furgoneta','Tráiler')")
+    c.execute("UPDATE tarifas SET precio=80 WHERE tipo='Carro'")
+    c.execute("PRAGMA user_version=4")
+    c.commit()
+    migrar(c, ruta)
+    t = {r["tipo"]: r["precio"] for r in c.execute("SELECT tipo, precio FROM tarifas")}
+    assert len(t) == 10 and t["Carro"] == 80 and t["Tráiler"] == 250 and t["SUV"] == 75
     c.close()

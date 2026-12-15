@@ -262,6 +262,8 @@ class AdminVM(QObject):
             self._caja.abrir_turno(self._u(), fondo)
         except (ValueError, PermissionError) as e:
             return str(e)
+        except sqlite3.Error:
+            return "No se pudo abrir el turno: la base de datos no respondió. Intenta de nuevo."
         self.turnoCambiado.emit()
         return ""
 

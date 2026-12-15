@@ -37,7 +37,7 @@ AppDialog {
         width: parent.width
         spacing: 6
         Text { text: "Tipo de vehículo"; color: Theme.muted; font.family: Theme.fontFamily; font.pixelSize: 13; font.weight: Font.Medium }
-        TypeChips { id: tipo; width: parent.width; tipos: operacion.tipos; current: "Carro" }
+        TypeCombo { id: tipo; width: parent.width; tipos: operacion.tipos; current: "Carro" }
     }
     Text {
         readonly property real t: operacion.tarifaDe(tipo.current)

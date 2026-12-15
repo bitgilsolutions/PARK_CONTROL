@@ -26,7 +26,7 @@ class CajaService:
         if u is None or "operar" not in PERMISOS.get(u.rol, frozenset()):
             raise PermissionError("No tienes permiso para abrir un turno de caja.")
         try:
-            f = float(fondo)
+            f = float(fondo.replace("RD$", "").replace(",", "").strip()) if isinstance(fondo, str) else float(fondo)
         except (TypeError, ValueError):
             raise ValueError("El fondo inicial debe ser un número.") from None
         if math.isnan(f) or math.isinf(f) or f < 0:

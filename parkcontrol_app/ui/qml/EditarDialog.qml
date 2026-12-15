@@ -26,7 +26,7 @@ AppDialog {
     onOpened: placa.forceFocus()
 
     AppField { id: placa; width: parent.width; label: "Placa"; onAccepted: nombre.forceFocus() }
-    TypeChips { id: tipo; width: parent.width; tipos: operacion.tipos }
+    TypeCombo { id: tipo; width: parent.width; tipos: operacion.tipos }
     AppField { id: nombre; width: parent.width; label: "Nombre del dueño"; onAccepted: cedula.forceFocus() }
     AppField { id: cedula; width: parent.width; label: "Cédula"; onAccepted: telefono.forceFocus() }
     AppField { id: telefono; width: parent.width; label: "Teléfono"; onAccepted: root.guardar() }
