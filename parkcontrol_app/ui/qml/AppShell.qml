@@ -129,6 +129,7 @@ Item {
         // cada vista entra con un fundido y un pequeño deslizamiento
         MapaView {
             anchors.fill: parent
+            puedeAnular: session.can("anular")
             opacity: root.seccion === "mapa" ? 1 : 0
             visible: opacity > 0.01
             transform: Translate { y: root.seccion === "mapa" ? 0 : 14; Behavior on y { NumberAnimation { duration: Theme.normal; easing.type: Easing.OutCubic } } }

@@ -8,7 +8,7 @@ Item {
     id: root
     signal espacioActivado(int numero, bool ocupado, int estadiaId, string placa)
     signal anularSolicitado(int estadiaId, string placa)
-    readonly property bool puedeAnular: session.can("anular")
+    property bool puedeAnular: false   // lo decide quien lo aloja (AppShell)
 
     Rectangle {
         id: resumen
