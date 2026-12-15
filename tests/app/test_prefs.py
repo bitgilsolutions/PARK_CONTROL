@@ -51,6 +51,8 @@ def test_exponer_mantiene_vivos_los_objetos_que_solo_vive_qml(con):
     """Regresión: objetos pasados a QML sin referencia en Python se recogían y QML veía null."""
     import gc
 
+    import pytest
+    pytest.importorskip("PySide6.QtGui", exc_type=ImportError)  # sin libEGL no hay QtGui
     from PySide6.QtCore import QUrl
     from PySide6.QtGui import QGuiApplication
     from PySide6.QtQml import QQmlComponent, QQmlEngine
