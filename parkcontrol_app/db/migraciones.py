@@ -6,7 +6,7 @@ from datetime import datetime
 from ..core.cobro import TARIFAS_INICIALES, TIPOS
 from ..core.tiempo import FMT_F, salida_manual
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 4
 CAPACIDAD_POR_DEFECTO = 40
 
 DDL_V3 = [
@@ -36,6 +36,15 @@ DDL_V3 = [
     "valor TEXT NOT NULL, PRIMARY KEY(parqueo_id, clave))",
     "CREATE INDEX idx_estadias_activas ON estadias(parqueo_id, salida)",
     "CREATE INDEX idx_estadias_placa ON estadias(placa)",
+]
+
+
+DDL_V4 = [
+    "ALTER TABLE usuarios ADD COLUMN correo TEXT NOT NULL DEFAULT ''",
+    "CREATE TABLE recuperaciones(id INTEGER PRIMARY KEY, usuario_id INTEGER NOT NULL REFERENCES usuarios(id), "
+    "codigo_hash TEXT NOT NULL, creado TEXT NOT NULL, expira TEXT NOT NULL, "
+    "intentos INTEGER NOT NULL DEFAULT 0, usado INTEGER NOT NULL DEFAULT 0)",
+    "CREATE INDEX idx_recuperaciones_usuario ON recuperaciones(usuario_id, usado)",
 ]
 
 
@@ -118,10 +127,14 @@ def migrar(con, ruta):
         shutil.copy2(ruta, ruta + ".bak")
     con.execute("BEGIN")
     try:
-        if legado:
-            _migrar_desde_v2(con)
-        else:
-            _crear_base(con, "ParkControl", CAPACIDAD_POR_DEFECTO, {}, {})
+        if version < 3:
+            if legado:
+                _migrar_desde_v2(con)
+            else:
+                _crear_base(con, "ParkControl", CAPACIDAD_POR_DEFECTO, {}, {})
+        if version < 4:
+            for sql in DDL_V4:
+                con.execute(sql)
         con.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
         con.commit()
     except Exception:

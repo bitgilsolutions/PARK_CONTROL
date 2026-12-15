@@ -6,6 +6,8 @@ import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
+from ..core.clave import evaluar
+
 ROLES = ("admin", "cajero", "supervisor")
 ACCIONES = ("operar", "ver_mapa", "editar_registros", "config", "reportes_completos",
             "reporte_propio", "usuarios", "auditoria_ver")
@@ -17,9 +19,11 @@ PERMISOS = {
 ITERACIONES = 200_000
 MAX_INTENTOS = 5
 MINUTOS_BLOQUEO = 5
-CLAVE_MIN = 6
 FMT_DT = "%Y-%m-%d %H:%M:%S"
 _USUARIO_RE = re.compile(r"^[A-Za-z0-9._-]{3,32}$")
+
+
+from .correo import correo_valido  # noqa: E402
 
 
 class BloqueadoError(Exception):
@@ -69,18 +73,43 @@ class Auth:
             raise ValueError("El usuario no existe.")
         return fila
 
-    def crear_usuario(self, usuario, clave, rol, nombre="", parqueo_id=1):
+    def _norm_correo(self, correo, excluir=None):
+        correo = (correo or "").strip().lower()
+        if not correo:
+            return ""
+        if not correo_valido(correo):
+            raise ValueError("El correo no es válido (por ejemplo nombre@dominio.com).")
+        if self.con.execute("SELECT 1 FROM usuarios WHERE lower(correo)=? AND id IS NOT ?", (correo, excluir)).fetchone():
+            raise ValueError("Ese correo ya está en uso por otro usuario.")
+        return correo
+
+    def buscar_activo(self, identificador):
+        """Usuario activo con correo, por nombre de usuario o por correo (o None)."""
+        ident = (identificador or "").strip().lower()
+        if not ident:
+            return None
+        return self.con.execute("SELECT * FROM usuarios WHERE activo=1 AND correo<>'' AND "
+                                "(lower(usuario)=? OR lower(correo)=?)", (ident, ident)).fetchone()
+
+    def cambiar_correo(self, uid, correo):
+        self._fila(uid)
+        self.con.execute("UPDATE usuarios SET correo=? WHERE id=?", (self._norm_correo(correo, uid), uid))
+        self.con.commit()
+
+    def crear_usuario(self, usuario, clave, rol, nombre="", parqueo_id=1, correo=""):
         usuario = (usuario or "").strip()
         if not _USUARIO_RE.match(usuario):
             raise ValueError("El usuario debe tener de 3 a 32 caracteres: letras, números, punto, guion o guion bajo.")
         if rol not in ROLES:
             raise ValueError("Elige un rol válido (administrador, cajero o supervisor).")
-        if len(clave or "") < CLAVE_MIN:
-            raise ValueError(f"La clave debe tener al menos {CLAVE_MIN} caracteres.")
+        r = evaluar(clave, usuario)
+        if not r["valida"]:
+            raise ValueError(r["mensaje"])
+        correo = self._norm_correo(correo)
         try:
             cur = self.con.execute(
-                "INSERT INTO usuarios(parqueo_id, usuario, nombre, rol, clave_hash) VALUES(?,?,?,?,?)",
-                (parqueo_id, usuario, " ".join(nombre.split()), rol, hash_clave(clave)))
+                "INSERT INTO usuarios(parqueo_id, usuario, nombre, rol, clave_hash, correo) VALUES(?,?,?,?,?,?)",
+                (parqueo_id, usuario, " ".join(nombre.split()), rol, hash_clave(clave), correo))
         except sqlite3.IntegrityError:
             raise ValueError("Ese usuario ya existe.") from None
         self.con.commit()
@@ -112,9 +141,10 @@ class Auth:
         return None
 
     def cambiar_clave(self, uid, nueva):
-        self._fila(uid)
-        if len(nueva or "") < CLAVE_MIN:
-            raise ValueError(f"La clave debe tener al menos {CLAVE_MIN} caracteres.")
+        fila = self._fila(uid)
+        r = evaluar(nueva, fila["usuario"])
+        if not r["valida"]:
+            raise ValueError(r["mensaje"])
         self.con.execute("UPDATE usuarios SET clave_hash=?, intentos=0, bloqueado_hasta=NULL WHERE id=?",
                          (hash_clave(nueva), uid))
         self.con.commit()

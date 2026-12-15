@@ -24,25 +24,25 @@ def test_session_primer_arranque_pide_crear_admin(session):
 
 
 def test_create_admin_valida_claves_distintas(session):
-    session.createAdmin("admin", "Admin", "secreto1", "secreto2")
+    session.createAdmin("admin", "Admin", "", "secreto1", "secreto2")
     assert session.error == "Las claves no coinciden." and session.loggedIn is False and session.needsSetup is True
 
 
 def test_create_admin_ok_inicia_sesion(session):
-    session.createAdmin("admin", "Admin Uno", "secreto1", "secreto1")
+    session.createAdmin("admin", "Admin Uno", "", "secreto1", "secreto1")
     assert session.error == "" and session.loggedIn is True and session.needsSetup is False
     assert session.role == "admin" and session.userName == "Admin Uno"
 
 
 def test_create_admin_muestra_errores_de_validacion(session):
-    session.createAdmin("ad", "", "secreto1", "secreto1")
+    session.createAdmin("ad", "", "", "secreto1", "secreto1")
     assert "usuario" in session.error.lower() and session.loggedIn is False
-    session.createAdmin("admin", "", "123", "123")
-    assert "6 caracteres" in session.error
+    session.createAdmin("admin", "", "", "123", "123")
+    assert "8 caracteres" in session.error
 
 
 def test_create_admin_rechazado_si_ya_hay_usuarios(session_con_admin):
-    session_con_admin.createAdmin("otro", "", "secreto1", "secreto1")
+    session_con_admin.createAdmin("otro", "", "", "secreto1", "secreto1")
     assert "ya existe" in session_con_admin.error.lower() and session_con_admin.loggedIn is False
 
 
@@ -132,6 +132,67 @@ def test_main_qml_carga_sin_errores(con):
     app.processEvents()
     assert engine.rootObjects(), avisos
     assert avisos == []
-    sesion.createAdmin("admin", "Admin", "secreto1", "secreto1")
+    sesion.createAdmin("admin", "Admin", "", "secreto1", "secreto1")
     app.processEvents()
     assert avisos == []
+
+
+# ---------- recuperación de clave y política en la sesión ----------
+class _Buzon:
+    def __init__(self):
+        self.enviados = []
+
+    def configurado(self):
+        return True
+
+    def enviar(self, destino, asunto, cuerpo):
+        self.enviados.append((destino, asunto, cuerpo))
+
+
+def _sesion_con_correo(con):
+    from parkcontrol_app.ui.viewmodels.session import SessionVM
+    buzon = _Buzon()
+    s = SessionVM(con, correo=buzon)
+    s.createAdmin("admin", "Admin", "admin@ejemplo.com", "secreto1", "secreto1")
+    s.logout()
+    return s, buzon
+
+
+def test_create_admin_guarda_el_correo_y_lo_valida(con):
+    from parkcontrol_app.ui.viewmodels.session import SessionVM
+    s = SessionVM(con, correo=_Buzon())
+    s.createAdmin("admin", "", "malo", "secreto1", "secreto1")
+    assert "correo" in s.error and s.loggedIn is False
+    s.createAdmin("admin", "", "a@x.com", "secreto1", "secreto1")
+    assert s.loggedIn and con.execute("SELECT correo FROM usuarios").fetchone()[0] == "a@x.com"
+
+
+def test_evaluar_clave_devuelve_requisitos_para_la_interfaz(con):
+    from parkcontrol_app.ui.viewmodels.session import SessionVM
+    r = SessionVM(con, correo=_Buzon()).evaluarClave("abc", "admin")
+    assert r["valida"] is False and r["fuerza"] == 1 and len(r["requisitos"]) == 7
+
+
+def test_pedir_codigo_y_restablecer_desde_la_pantalla(con):
+    s, buzon = _sesion_con_correo(con)
+    assert s.correoListo() is True
+    r = s.pedirCodigo("admin")
+    assert r["ok"] is True and "6 dígitos" in r["mensaje"]
+    import re
+    codigo = re.search(r"\b(\d{6})\b", buzon.enviados[0][2]).group(1)
+    assert s.restablecerClave("admin", codigo, "Nueva1234", "otra") == "Las claves no coinciden."
+    assert "letra" in s.restablecerClave("admin", codigo, "12345678", "12345678")
+    assert s.restablecerClave("admin", codigo, "Nueva1234", "Nueva1234") == ""
+    s.login("admin", "Nueva1234")
+    assert s.loggedIn is True
+
+
+def test_pedir_codigo_sin_correo_configurado_explica_que_hacer(con):
+    from parkcontrol_app.ui.viewmodels.session import SessionVM
+    s = SessionVM(con)  # correo real, sin configurar
+    s.createAdmin("admin", "", "", "secreto1", "secreto1")
+    s.logout()
+    assert s.correoListo() is False
+    r = s.pedirCodigo("admin")
+    assert r["ok"] is False and "no está configurado" in r["mensaje"]
+    assert "no es válido" in s.restablecerClave("", "123456", "Nueva1234", "Nueva1234")

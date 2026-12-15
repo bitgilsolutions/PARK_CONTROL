@@ -1,8 +1,11 @@
 """Sesión de usuario para la interfaz: login, primer administrador, permisos."""
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
+from ...core.clave import evaluar
 from ...services import auditoria
 from ...services.auth import Auth, BloqueadoError
+from ...services.correo import Correo
+from ...services.recuperacion import Recuperacion
 
 ROLES_TEXTO = {"admin": "Administrador", "cajero": "Cajero", "supervisor": "Supervisor"}
 # (clave, título, permiso que la muestra): la barra de la aplicación solo enseña lo que el rol puede usar.
@@ -14,10 +17,12 @@ SECCIONES = (("mapa", "Mapa", "ver_mapa"), ("registros", "Registros", "ver_mapa"
 class SessionVM(QObject):
     stateChanged = Signal()
 
-    def __init__(self, con, parent=None):
+    def __init__(self, con, parent=None, correo=None):
         super().__init__(parent)
         self._con = con
         self._auth = Auth(con)
+        self._correo = correo or Correo(con)
+        self._recuperacion = Recuperacion(con, self._correo)
         self._usuario = None
         self._error = ""
         self._needs_setup = not self._auth.hay_usuarios()
@@ -75,14 +80,14 @@ class SessionVM(QObject):
         auditoria.registrar(self._con, u, "login")
         self._set(u)
 
-    @Slot(str, str, str, str)
-    def createAdmin(self, usuario, nombre, clave, repetir):
+    @Slot(str, str, str, str, str)
+    def createAdmin(self, usuario, nombre, correo, clave, repetir):
         if self._auth.hay_usuarios():
             return self._set(error="Ya existe un administrador. Inicia sesión.")
         if clave != repetir:
             return self._set(error="Las claves no coinciden.")
         try:
-            self._auth.crear_usuario(usuario, clave, "admin", nombre)
+            self._auth.crear_usuario(usuario, clave, "admin", nombre, correo=correo)
         except ValueError as e:
             return self._set(error=str(e))
         u = self._auth.login(usuario, clave)
@@ -98,3 +103,30 @@ class SessionVM(QObject):
     @Slot(str, result=bool)
     def can(self, accion):
         return self._auth.puede(self._usuario, accion)
+
+    # ----- clave: fuerza y recuperación -----
+    @Slot(str, str, result="QVariantMap")
+    def evaluarClave(self, clave, usuario=""):
+        return evaluar(clave, usuario)
+
+    @Slot(result=bool)
+    def correoListo(self):
+        return bool(self._correo.configurado())
+
+    @Slot(str, result="QVariantMap")
+    def pedirCodigo(self, identificador):
+        try:
+            return {"ok": True, "mensaje": self._recuperacion.solicitar(identificador)}
+        except ValueError as e:
+            return {"ok": False, "mensaje": str(e)}
+
+    @Slot(str, str, str, str, result=str)
+    def restablecerClave(self, identificador, codigo, nueva, repetir):
+        """Devuelve "" si se cambió la clave, o el mensaje de error para mostrar."""
+        if nueva != repetir:
+            return "Las claves no coinciden."
+        try:
+            self._recuperacion.restablecer(identificador, codigo, nueva)
+        except ValueError as e:
+            return str(e)
+        return ""

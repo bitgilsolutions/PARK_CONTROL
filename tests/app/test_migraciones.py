@@ -38,8 +38,8 @@ def ruta_v2(tmp_path):
     return ruta
 
 
-def test_base_nueva_crea_esquema_v3(con):
-    assert con.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION == 3
+def test_base_nueva_crea_esquema_v4(con):
+    assert con.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION == 4
     nombres = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert TABLAS <= nombres
     assert con.execute("SELECT COUNT(*) FROM tarifas").fetchone()[0] == 6
@@ -110,4 +110,21 @@ def test_respaldo_produce_base_abrible(con, tmp_path):
     respaldo(con, destino)
     c = sqlite3.connect(destino)
     assert c.execute("SELECT COUNT(*) FROM tarifas").fetchone()[0] == 6
+    c.close()
+
+
+def test_v4_agrega_correo_y_recuperaciones_sin_perder_usuarios(tmp_path):
+    ruta = str(tmp_path / "v3.db")
+    c = abrir(ruta)
+    migrar(c, ruta)
+    c.execute("INSERT INTO usuarios(usuario, rol, clave_hash) VALUES('ana','cajero','x')")
+    c.execute("DROP TABLE recuperaciones")
+    c.execute("ALTER TABLE usuarios DROP COLUMN correo")
+    c.execute("PRAGMA user_version=3")
+    c.commit()
+    migrar(c, ruta)
+    assert c.execute("PRAGMA user_version").fetchone()[0] == 4
+    assert c.execute("SELECT usuario, correo FROM usuarios").fetchone()[:] == ("ana", "")
+    assert c.execute("SELECT COUNT(*) FROM recuperaciones").fetchone()[0] == 0
+    migrar(c, ruta)  # idempotente
     c.close()

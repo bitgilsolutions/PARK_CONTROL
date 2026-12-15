@@ -42,8 +42,8 @@ def test_usuario_unico_ignora_mayusculas(auth):
 
 
 def test_clave_corta_rechazada(auth):
-    with pytest.raises(ValueError, match="6 caracteres"):
-        auth.crear_usuario("ana", "12345", "cajero")
+    with pytest.raises(ValueError, match="al menos 8 caracteres"):
+        auth.crear_usuario("ana", "abc12", "cajero")
 
 
 def test_rol_y_usuario_invalidos_rechazados(auth):
@@ -106,10 +106,10 @@ def test_login_exitoso_reinicia_intentos(auth):
 
 def test_cambiar_clave(auth):
     uid = auth.crear_usuario("ana", "secreto1", "cajero")
-    auth.cambiar_clave(uid, "nueva-clave")
+    auth.cambiar_clave(uid, "nueva-clave9")
     assert auth.login("ana", "secreto1") is None
-    assert auth.login("ana", "nueva-clave") is not None
-    with pytest.raises(ValueError, match="6 caracteres"):
+    assert auth.login("ana", "nueva-clave9") is not None
+    with pytest.raises(ValueError, match="al menos 8 caracteres"):
         auth.cambiar_clave(uid, "abc")
 
 
