@@ -7,8 +7,8 @@ ApplicationWindow {
     visible: true
     width: 1280
     height: 820
-    minimumWidth: 1040
-    minimumHeight: 700
+    minimumWidth: 820
+    minimumHeight: 600
     title: "ParkControl"
     color: Theme.bg
 

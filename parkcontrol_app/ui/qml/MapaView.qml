@@ -20,7 +20,7 @@ Item {
 
         Row {
             anchors.centerIn: parent
-            spacing: 56
+            spacing: root.width < 1000 ? 26 : 56
             Repeater {
                 model: [
                     { t: "Libres", v: mapa.libres, c: Theme.accent },

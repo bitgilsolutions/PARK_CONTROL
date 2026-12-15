@@ -95,6 +95,7 @@ Item {
                     Text { text: fila.modelData.tipo; color: Theme.muted; font.family: Theme.fontFamily; font.pixelSize: 13 }
                 }
                 Column {
+                    visible: lista.width >= 1000
                     width: 200
                     Text { text: fila.modelData.nombre !== "" ? fila.modelData.nombre : "—"; color: Theme.text
                            font.family: Theme.fontFamily; font.pixelSize: 15; elide: Text.ElideRight; width: parent.width }

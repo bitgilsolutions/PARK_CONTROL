@@ -73,7 +73,7 @@ Item {
                     width: acc.implicitWidth + 20; height: 26; radius: 13; color: Theme.surface3
                     Text { id: acc; anchors.centerIn: parent; text: fila.modelData.accion; color: Theme.info; font.family: Theme.fontFamily; font.pixelSize: 12; font.weight: Font.DemiBold }
                 }
-                Text { width: 400; text: fila.modelData.detalle; color: Theme.text; elide: Text.ElideRight; font.family: Theme.fontFamily; font.pixelSize: 13 }
+                Text { width: Math.max(120, fila.width - 520); text: fila.modelData.detalle; color: Theme.text; elide: Text.ElideRight; font.family: Theme.fontFamily; font.pixelSize: 13 }
             }
         }
         Text {
