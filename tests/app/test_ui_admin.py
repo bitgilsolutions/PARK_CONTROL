@@ -215,8 +215,8 @@ def secciones(con, usuario):
 
 def test_vistas_visibles_segun_rol(con, usuarios):
     assert secciones(con, "admin1") == ["mapa", "registros", "caja", "reportes", "auditoria", "admin"]
-    assert secciones(con, "caja1") == ["mapa", "registros", "caja"]
-    assert secciones(con, "super1") == ["mapa", "registros", "reportes", "auditoria"]
+    assert secciones(con, "caja1") == ["mapa", "registros", "caja", "admin"]
+    assert secciones(con, "super1") == ["mapa", "registros", "reportes", "auditoria", "admin"]
     assert SessionVM(con).sections == []
 
 

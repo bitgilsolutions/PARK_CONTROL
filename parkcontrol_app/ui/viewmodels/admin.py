@@ -6,9 +6,6 @@ import math
 import os
 import sqlite3
 from datetime import datetime, timedelta
-from urllib.parse import urlparse
-from urllib.request import url2pathname
-
 from PySide6.QtCore import QObject, Signal, Slot
 
 from ...core.cobro import TIPOS
@@ -18,11 +15,17 @@ from ...services import auditoria
 from ...services.auth import Auth
 from ...services.caja import CajaService
 from ...services.correo import Correo
-from ...services.parqueo import CAPACIDAD_MAX
-from ...services.reportes import exportar_csv, filas_dia, reporte_dia
+from ...services.parqueo import CAPACIDAD_MAX, CAPACIDAD_MOTORES_MAX
+from ...services import dashboard as dash
+from ...services.empresa import Empresa
+from ...services.exportar import exportar
+from ...services.reportes import exportar_csv, filas_dia, filas_rango, reporte_dia, reporte_rango
+from ._util import a_url, ruta_local
 from .session import ROLES_TEXTO
 
 _SIN_PERMISO = "No tienes permiso para realizar esta acción."
+COLUMNAS_REPORTE = [("placa", "Placa"), ("tipo", "Tipo"), ("entrada", "Entrada"), ("salida", "Salida"),
+                    ("minutos", "Minutos"), ("total", "Total (RD$)"), ("cajero", "Cajero"), ("factura", "Factura")]
 
 
 def _entero(valor):
@@ -41,17 +44,13 @@ def _entero(valor):
     return None
 
 
-def _ruta(ruta):
-    """Acepta una ruta normal o una URL file:// (lo que entrega FileDialog)."""
-    ruta = (ruta or "").strip()
-    if ruta.startswith("file:"):
-        ruta = url2pathname(urlparse(ruta).path)
-    return ruta
+_ruta = ruta_local
 
 
 class AdminVM(QObject):
     datosCambiados = Signal()
     turnoCambiado = Signal()
+    empresaCambiada = Signal()
 
     def __init__(self, con, svc, sesion, mapa=None, reloj=datetime.now, parent=None):
         super().__init__(parent)
@@ -59,6 +58,7 @@ class AdminVM(QObject):
         self._auth = Auth(con)
         self._caja = CajaService(con, svc.pid)
         self._correo = Correo(con, svc.pid)
+        self._empresa = Empresa(con, svc.pid)
 
     # ----- helpers -----
     def _u(self):
@@ -170,6 +170,49 @@ class AdminVM(QObject):
             self._mapa.refresh()
         return msg
 
+    @Slot(result=int)
+    def capacidadMotores(self):
+        return self._svc.capacidad_motores()
+
+    @Slot("QVariant", result=str)
+    def guardarCapacidadMotores(self, valor):
+        def hacer():
+            n = _entero(valor)
+            if n is None:
+                raise ValueError(f"Los espacios de motores deben ser un entero entre 0 y {CAPACIDAD_MOTORES_MAX}.")
+            self._svc.set_capacidad_motores(self._u(), n)
+        msg = self._ejecutar("config", hacer)
+        if msg == "" and self._mapa is not None:
+            self._mapa.refresh()
+        return msg
+
+    # ----- empresa (nombre, RNC, logo) -----
+    @Slot(result="QVariantMap")
+    def empresa(self):
+        d = self._empresa.datos()
+        return {**d, "logoUrl": a_url(d["logo"])}
+
+    @Slot("QVariantMap", result=str)
+    def guardarEmpresa(self, datos):
+        msg = self._ejecutar("config", lambda: self._empresa.guardar(self._u(), dict(datos)))
+        if msg == "":
+            self.empresaCambiada.emit()
+        return msg
+
+    @Slot(str, result=str)
+    def elegirLogo(self, ruta):
+        msg = self._ejecutar("config", lambda: self._empresa.set_logo(self._u(), ruta_local(ruta)))
+        if msg == "":
+            self.empresaCambiada.emit()
+        return msg
+
+    @Slot(result=str)
+    def quitarLogo(self):
+        msg = self._ejecutar("config", lambda: self._empresa.quitar_logo(self._u()))
+        if msg == "":
+            self.empresaCambiada.emit()
+        return msg
+
     @Slot(str, result=str)
     def respaldar(self, ruta):
         destino = _ruta(ruta)
@@ -230,6 +273,65 @@ class AdminVM(QObject):
             except OSError:
                 raise ValueError("No se pudo guardar el archivo. Elige otra carpeta.") from None
         return self._ejecutar("reportes_completos", hacer, ("exportar", f"reporte {fecha}"))
+
+    @Slot(str, str, result="QVariantMap")
+    def reporteRango(self, desde, hasta):
+        if not self._auth.puede(self._u(), "reportes_completos"):
+            return {"error": _SIN_PERMISO}
+        d, h = norm_fecha(desde), norm_fecha(hasta or desde)
+        if d is None or h is None:
+            return {"error": "Las fechas deben tener el formato AAAA-MM-DD."}
+        r = reporte_rango(self._con, d, h, self._svc.pid)
+        mayor = max(r["por_tipo"].values(), default=0)
+        por_tipo = [{"tipo": t, "total": r["por_tipo"][t], "totalTexto": money(r["por_tipo"][t]),
+                     "fraccion": (r["por_tipo"][t] / mayor) if mayor else 0.0}
+                    for t in TIPOS if t in r["por_tipo"]]
+        return {"desde": r["desde"], "hasta": r["hasta"], "esHoy": r["desde"] == r["hasta"] == self.hoy(),
+                "unDia": r["desde"] == r["hasta"], "entradas": r["entradas"], "salidas": r["salidas"],
+                "anuladas": r["anuladas"], "ingresos": r["ingresos"], "ingresosTexto": money(r["ingresos"]),
+                "promedioMin": r["promedio_min"], "promedioTexto": fmt_duracion(r["promedio_min"]),
+                "porTipo": por_tipo}
+
+    @Slot(str, str, str, str, result=str)
+    def exportarReporte(self, desde, hasta, formato, ruta):
+        def hacer():
+            d, h = norm_fecha(desde), norm_fecha(hasta or desde)
+            if d is None or h is None:
+                raise ValueError("Las fechas deben tener el formato AAAA-MM-DD.")
+            r = reporte_rango(self._con, d, h, self._svc.pid)
+            d, h = r["desde"], r["hasta"]
+            exportar(formato, _ruta(ruta), f"Reporte de ingresos {d}" + ("" if d == h else f" a {h}"),
+                     COLUMNAS_REPORTE, filas_rango(self._con, d, h, self._svc.pid),
+                     [("Salidas", str(r["salidas"])), ("Entradas", str(r["entradas"])),
+                      ("Anuladas", str(r["anuladas"])), ("Ingresos", money(r["ingresos"])),
+                      ("Estadía promedio", fmt_duracion(r["promedio_min"]))])
+        return self._ejecutar("reportes_completos", hacer, ("exportar", f"reporte {desde} a {hasta} ({formato})"))
+
+    @Slot(result="QVariantMap")
+    def dashboard(self):
+        if not self._auth.puede(self._u(), "reportes_completos"):
+            return {"error": _SIN_PERMISO}
+        d = dash.resumen(self._con, self._reloj().date(), self._svc.pid)
+        dias_max = max((x["ingresos"] for x in d["dias"]), default=0)
+        meses_max = max((x["ingresos"] for x in d["meses"]), default=0)
+        tipos_max = max(d["por_tipo"].values(), default=0)
+        return {
+            "hoyIngresosTexto": money(d["hoy"]["ingresos"]), "hoySalidas": d["hoy"]["salidas"],
+            "hoyEntradas": d["hoy"]["entradas"], "ocupados": d["hoy"]["ocupados"], "capacidad": d["hoy"]["capacidad"],
+            "motorOcupados": d["hoy"]["motor_ocupados"], "motorCapacidad": d["hoy"]["motor_capacidad"],
+            "semanaIngresosTexto": money(d["semana"]["ingresos"]), "semanaSalidas": d["semana"]["salidas"],
+            "mesIngresosTexto": money(d["mes_actual"]["ingresos"]), "mesSalidas": d["mes_actual"]["salidas"],
+            "anioIngresosTexto": money(d["anio"]["ingresos"]), "anioSalidas": d["anio"]["salidas"],
+            "promedioMensualTexto": money(d["anio"]["promedio_mensual"]),
+            "dias": [{"etiqueta": x["fecha"][5:], "ingresos": x["ingresos"], "ingresosTexto": money(x["ingresos"]),
+                      "salidas": x["salidas"], "fraccion": (x["ingresos"] / dias_max) if dias_max else 0.0}
+                     for x in d["dias"]],
+            "meses": [{"etiqueta": x["mes"][2:], "ingresos": x["ingresos"], "ingresosTexto": money(x["ingresos"]),
+                       "salidas": x["salidas"], "fraccion": (x["ingresos"] / meses_max) if meses_max else 0.0}
+                      for x in d["meses"]],
+            "tipos": [{"tipo": t, "totalTexto": money(v), "fraccion": (v / tipos_max) if tipos_max else 0.0}
+                      for t, v in d["por_tipo"].items()],
+        }
 
     # ----- auditoría -----
     @Slot(str, str, result="QVariantList")

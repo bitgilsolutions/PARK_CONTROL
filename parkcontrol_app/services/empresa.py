@@ -1,11 +1,10 @@
 """Datos de la empresa que compra el sistema: nombre, RNC, contacto, logo y modo de facturación."""
 import os
-import tempfile
 
 from ..core.validacion import solo_digitos
 from . import auditoria
 from .auth import PERMISOS
-from .imagenes import borrar_si_existe, copiar_imagen
+from .imagenes import borrar_si_existe, carpeta_datos, copiar_imagen
 
 CLAVES = ("nombre", "rnc", "direccion", "telefono", "logo", "fe_modo")
 FE_MODOS = ("ninguno", "ncf", "ecf")   # reservado: hoy se factura sin comprobante fiscal electrónico
@@ -16,8 +15,7 @@ class Empresa:
     def __init__(self, con, parqueo_id=1, carpeta=None):
         self.con, self.pid = con, parqueo_id
         if carpeta is None:
-            en_uso = next((r[2] for r in con.execute("PRAGMA database_list") if r[1] == "main"), "")
-            carpeta = os.path.dirname(os.path.abspath(en_uso)) if en_uso else os.path.join(tempfile.gettempdir(), "parkcontrol")
+            carpeta = carpeta_datos(con)
         self.carpeta = os.path.join(carpeta, "personalizacion")
 
     def _exigir(self, u):

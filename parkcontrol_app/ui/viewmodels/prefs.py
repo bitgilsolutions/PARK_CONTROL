@@ -1,7 +1,8 @@
 """Preferencias de apariencia de este equipo: paleta, modo claro/oscuro, fuente y posición del menú."""
 from PySide6.QtCore import QObject, Slot
 
-PALETAS = ("esmeralda", "oceano", "atardecer", "violeta", "carbon", "rosa")
+PALETAS = ("esmeralda", "oceano", "atardecer", "violeta", "carbon", "rosa",
+           "turquesa", "lima", "rubi", "indigo", "cobre", "grafito")
 FUENTES = ("Segoe UI", "Calibri", "Arial", "Verdana", "Trebuchet MS", "Tahoma", "Georgia", "Consolas")
 MENUS = ("izquierda", "arriba", "abajo")
 DEFECTO = {"paleta": "esmeralda", "oscuro": True, "fuente": "Segoe UI", "menu": "izquierda"}

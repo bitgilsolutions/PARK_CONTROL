@@ -8,6 +8,7 @@ import zipfile
 from datetime import datetime
 from xml.sax.saxutils import escape
 
+_EXT = {"pdf": ".pdf", "excel": ".xlsx", "xlsx": ".xlsx", "csv": ".csv"}
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f]")
 
 
@@ -182,3 +183,26 @@ def exportar_pdf(ruta, titulo, columnas, filas, resumen=None):
     salida += b"trailer\n<< /Size %d /Root 1 0 R >>\nstartxref\n%d\n%%%%EOF\n" % (len(objetos) + 1, inicio)
     with open(ruta, "wb") as f:
         f.write(bytes(salida))
+
+
+def exportar(formato, ruta, titulo, columnas, filas, resumen=None):
+    """Escribe en el formato pedido ("pdf", "excel" o "csv"); agrega la extensión si falta y devuelve la ruta final."""
+    ext = _EXT.get((formato or "").lower())
+    if ext is None:
+        raise ValueError("Elige el formato: PDF o Excel.")
+    ruta = (ruta or "").strip()
+    if not ruta:
+        raise ValueError("Elige dónde guardar el archivo.")
+    if not ruta.lower().endswith(ext):
+        ruta += ext
+    try:
+        if ext == ".pdf":
+            exportar_pdf(ruta, titulo, columnas, filas, resumen)
+        elif ext == ".xlsx":
+            exportar_xlsx(ruta, titulo, columnas, filas, resumen)
+        else:
+            from .reportes import exportar_csv
+            exportar_csv([{c[1]: f.get(c[0]) for c in columnas} for f in filas], ruta)
+    except OSError:
+        raise ValueError("No se pudo guardar el archivo. Elige otra carpeta.") from None
+    return ruta

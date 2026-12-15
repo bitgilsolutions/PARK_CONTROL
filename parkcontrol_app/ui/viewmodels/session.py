@@ -1,17 +1,21 @@
 """Sesión de usuario para la interfaz: login, primer administrador, permisos."""
+import os
+
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
 from ...core.clave import evaluar
 from ...services import auditoria
-from ...services.auth import Auth, BloqueadoError
+from ...services.auth import Auth, BloqueadoError, verificar_hash
 from ...services.correo import Correo
+from ...services.imagenes import borrar_si_existe, carpeta_datos, copiar_imagen
 from ...services.recuperacion import Recuperacion
+from ._util import a_url, ruta_local
 
 ROLES_TEXTO = {"admin": "Administrador", "cajero": "Cajero", "supervisor": "Supervisor"}
 # (clave, título, permiso que la muestra): la barra de la aplicación solo enseña lo que el rol puede usar.
 SECCIONES = (("mapa", "Mapa", "ver_mapa"), ("registros", "Registros", "ver_mapa"), ("caja", "Caja", "operar"),
              ("reportes", "Reportes", "reportes_completos"), ("auditoria", "Auditoría", "auditoria_ver"),
-             ("admin", "Administración", "config"))
+             ("admin", "Administración", "ver_mapa"))   # todos entran; los no admin ven solo "Configuración"
 
 
 class SessionVM(QObject):
@@ -51,7 +55,22 @@ class SessionVM(QObject):
 
     @Property("QVariantList", notify=stateChanged)
     def sections(self):
-        return [{"key": k, "title": t} for k, t, accion in SECCIONES if self.can(accion)]
+        return [{"key": k, "title": "Configuración" if k == "admin" and not self.can("config") else t}
+                for k, t, accion in SECCIONES if self.can(accion)]
+
+    @Property(bool, notify=stateChanged)
+    def canDashboard(self):
+        return self.can("reportes_completos")
+
+    @Property(str, notify=stateChanged)
+    def userInitials(self):
+        u = self._usuario
+        palabras = ((u.nombre or u.usuario) if u else "").split()
+        return "".join(p[0] for p in palabras[:2]).upper()
+
+    @Property(str, notify=stateChanged)
+    def userPhoto(self):
+        return a_url(self._auth.foto_de(self._usuario.id)) if self._usuario else ""
 
     @Property(str, notify=stateChanged)
     def error(self):
@@ -121,6 +140,53 @@ class SessionVM(QObject):
     @Slot(str, result=bool)
     def can(self, accion):
         return self._auth.puede(self._usuario, accion)
+
+    # ----- perfil -----
+    @Slot(str, result=str)
+    def elegirFoto(self, ruta):
+        """Copia la imagen elegida como foto de perfil del usuario. Devuelve "" o el motivo del rechazo."""
+        if self._usuario is None:
+            return "Inicia sesión primero."
+        try:
+            nueva = copiar_imagen(ruta_local(ruta), os.path.join(carpeta_datos(self._con), "personalizacion", "fotos"),
+                                  f"usuario{self._usuario.id}")
+        except ValueError as e:
+            return str(e)
+        anterior = self._auth.foto_de(self._usuario.id)
+        self._auth.cambiar_foto(self._usuario.id, nueva)
+        borrar_si_existe(anterior)
+        self.stateChanged.emit()
+        return ""
+
+    @Slot(result=str)
+    def quitarFoto(self):
+        if self._usuario is None:
+            return "Inicia sesión primero."
+        anterior = self._auth.foto_de(self._usuario.id)
+        self._auth.cambiar_foto(self._usuario.id, "")
+        borrar_si_existe(anterior)
+        self.stateChanged.emit()
+        return ""
+
+    @Slot(str, str, str, result=str)
+    def cambiarMiClave(self, actual, nueva, repetir):
+        """Cambia la clave del usuario conectado. Devuelve "" si salió bien o el mensaje de error."""
+        u = self._usuario
+        if u is None:
+            return "Inicia sesión primero."
+        guardado = self._con.execute("SELECT clave_hash FROM usuarios WHERE id=?", (u.id,)).fetchone()
+        if guardado is None or not verificar_hash(actual or "", guardado[0]):
+            return "La clave actual no es correcta."
+        if nueva != repetir:
+            return "Las claves no coinciden."
+        if nueva == actual:
+            return "La clave nueva debe ser distinta de la actual."
+        try:
+            self._auth.cambiar_clave(u.id, nueva)
+        except ValueError as e:
+            return str(e)
+        auditoria.registrar(self._con, u, "cambiar_clave_propia")
+        return ""
 
     # ----- clave: fuerza y recuperación -----
     @Slot(str, str, result="QVariantMap")

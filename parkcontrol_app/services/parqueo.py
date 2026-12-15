@@ -279,7 +279,9 @@ class ParqueoService:
         tarifas = self.tarifas()
         info = info_cobro(_a_dt(e["entrada"]), None, ahora, e["tipo"], tarifas, self._politica())
         numero = self.con.execute("SELECT numero FROM espacios WHERE id=?", (e["espacio_id"],)).fetchone()
-        negocio = self.con.execute("SELECT nombre FROM parqueos WHERE id=?", (self.pid,)).fetchone()[0]
+        negocio = (self.con.execute("SELECT valor FROM config WHERE parqueo_id=? AND clave='empresa_nombre'",
+                                    (self.pid,)).fetchone() or [""])[0] or \
+            self.con.execute("SELECT nombre FROM parqueos WHERE id=?", (self.pid,)).fetchone()[0]
         est = dict(e, espacio=numero[0] if numero else 0)
         try:
             self.con.execute("UPDATE estadias SET salida=?, total=?, cajero_id=?, turno_id=?, fact_tipo=?, "

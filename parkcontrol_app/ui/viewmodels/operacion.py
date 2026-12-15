@@ -4,16 +4,18 @@ Cada operación que puede fallar devuelve el mensaje del servicio como texto (""
 que los diálogos lo muestran sin cerrarse.
 """
 from datetime import datetime
-from urllib.parse import urlparse
-from urllib.request import url2pathname
-
 from PySide6.QtCore import Property, QObject, Signal, Slot
 
 from ...core.cobro import TIPOS
+from ...services.auth import PERMISOS
 from ...core.tiempo import money
+from ...services.exportar import exportar
 from .mapa import texto_tiempo
+from ._util import ruta_local
 
 _CAMPOS = ("placa", "tipo", "nombre", "cedula", "telefono")
+COLUMNAS_REGISTROS = [("placa", "Placa"), ("tipo", "Tipo"), ("nombre", "Cliente"), ("cedula", "Cédula"),
+                      ("entrada", "Entrada"), ("salida", "Salida"), ("total", "Total (RD$)"), ("estado", "Estado")]
 
 
 def _texto(datos):
@@ -77,10 +79,12 @@ class OperacionVM(QObject):
                 "tiempoTexto": texto_tiempo((ahora - p["entrada"]).total_seconds()),
                 "entradaTexto": p["entrada"].strftime("%Y-%m-%d %H:%M")}
 
-    @Slot(int, result="QVariantMap")
-    def confirmarSalida(self, estadia_id):
+    @Slot(int, "QVariantMap", result="QVariantMap")
+    def confirmarSalida(self, estadia_id, comprobante=None):
+        """Cobra y cierra la estadía. `comprobante`: {tipo: "rnc"|"consumidor_final", rnc, razon}."""
         try:
-            r = self._svc.salida(self._usuario(), estadia_id, ahora=self._reloj())
+            r = self._svc.salida(self._usuario(), estadia_id, ahora=self._reloj(),
+                                 comprobante=dict(comprobante) if comprobante else None)
         except (ValueError, PermissionError) as e:
             return {"ok": False, "error": str(e)}
         self._hecho()
@@ -88,13 +92,21 @@ class OperacionVM(QObject):
                 "minutos": r.minutos, "horas": r.horas}
 
     # ----- registros -----
-    @Slot(str, result="QVariantList")
-    def buscar(self, filtro):
-        return [{"id": f["id"], "placa": f["placa"], "tipo": f["tipo"], "nombre": f["nombre"],
-                 "cedula": f["cedula"], "telefono": f["telefono"], "entrada": f["entrada"],
-                 "salida": f["salida"] or "", "total": f["total"] or 0,
-                 "estado": "dentro" if f["salida"] is None else "salió"}
-                for f in self._svc.buscar(filtro)]
+    @staticmethod
+    def _registro(f):
+        anulado = bool(f["anulada"])
+        return {"id": f["id"], "placa": f["placa"], "tipo": f["tipo"], "nombre": f["nombre"],
+                "cedula": f["cedula"], "telefono": f["telefono"], "entrada": f["entrada"],
+                "salida": "" if anulado else (f["salida"] or ""), "total": f["total"] or 0,
+                "estado": "anulado" if anulado else ("dentro" if f["salida"] is None else "salió"),
+                "motivo": f["anulada_motivo"], "eliminadoEn": f["eliminada_en"] or ""}
+
+    @Slot(str, str, str, result="QVariantList")
+    def buscar(self, filtro, desde="", hasta=""):
+        try:
+            return [self._registro(f) for f in self._svc.buscar(filtro, desde, hasta)]
+        except ValueError:
+            return []
 
     @Slot(int, "QVariantMap", result=str)
     def editar(self, estadia_id, datos):
@@ -102,14 +114,43 @@ class OperacionVM(QObject):
 
     @Slot(int, result=str)
     def eliminar(self, estadia_id):
-        return self._ejecutar(lambda: self._svc.eliminar(self._usuario(), estadia_id))
+        return self._ejecutar(lambda: self._svc.eliminar(self._usuario(), estadia_id, ahora=self._reloj()))
+
+    @Slot(int, str, result=str)
+    def anular(self, estadia_id, motivo):
+        return self._ejecutar(lambda: self._svc.anular(self._usuario(), estadia_id, motivo, ahora=self._reloj()))
+
+    @Slot(result="QVariantList")
+    def basurero(self):
+        try:
+            return [self._registro(f) for f in self._svc.basurero(self._usuario())]
+        except PermissionError:
+            return []
+
+    @Slot(int, result=str)
+    def restaurar(self, estadia_id):
+        return self._ejecutar(lambda: self._svc.restaurar(self._usuario(), estadia_id))
+
+    @Slot(str, str, str, str, str, result=str)
+    def exportarRegistros(self, filtro, desde, hasta, formato, ruta):
+        """PDF o Excel con lo que muestra la lista (misma búsqueda y fechas)."""
+        try:
+            if "reportes_completos" not in PERMISOS.get(self._usuario().rol if self._usuario() else "", frozenset()):
+                raise PermissionError("No tienes permiso para realizar esta acción.")
+            filas = [self._registro(f) for f in self._svc.buscar(filtro, desde, hasta)]
+            rango = f"{desde or '…'} a {hasta or '…'}" if (desde or hasta) else "todas las fechas"
+            exportar(formato, ruta_local(ruta), "Registros de parqueo", COLUMNAS_REGISTROS,
+                     [dict(f, total=f["total"] if f["estado"] == "salió" else "") for f in filas],
+                     [("Fechas", rango), ("Registros", str(len(filas)))])
+        except (ValueError, PermissionError) as e:
+            return str(e)
+        return ""
 
     # ----- recibo -----
     @Slot(str, str, result=bool)
     def guardarRecibo(self, texto, ruta):
         """Guarda el recibo como .txt UTF-8. Acepta una ruta normal o una URL file:// (FileDialog)."""
-        if ruta.startswith("file:"):
-            ruta = url2pathname(urlparse(ruta).path)
+        ruta = ruta_local(ruta)
         try:
             with open(ruta, "w", encoding="utf-8", newline="") as f:
                 f.write(texto)

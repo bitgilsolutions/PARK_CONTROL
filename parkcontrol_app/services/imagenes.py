@@ -31,6 +31,13 @@ def copiar_imagen(origen, carpeta, prefijo):
     return destino
 
 
+def carpeta_datos(con):
+    """Carpeta donde vive la base de datos (o una temporal si la base está en memoria)."""
+    import tempfile
+    en_uso = next((r[2] for r in con.execute("PRAGMA database_list") if r[1] == "main"), "")
+    return os.path.dirname(os.path.abspath(en_uso)) if en_uso else os.path.join(tempfile.gettempdir(), "parkcontrol")
+
+
 def borrar_si_existe(ruta):
     """Quita una copia anterior sin molestar si ya no está."""
     try:
