@@ -11,34 +11,7 @@ Item {
     function shake() { shakeAnim.restart() }
     onErrorChanged: if (error !== "") shake()
 
-    Rectangle {
-        anchors.fill: parent
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: Theme.bg }
-            GradientStop { position: 1.0; color: Theme.bg2 }
-        }
-    }
-    Rectangle {
-        width: 560; height: 560; radius: 280
-        color: Theme.accent; opacity: 0.08
-        x: -160
-        SequentialAnimation on y {
-            loops: Animation.Infinite
-            NumberAnimation { from: -200; to: -140; duration: 5200; easing.type: Easing.InOutSine }
-            NumberAnimation { to: -200; duration: 5200; easing.type: Easing.InOutSine }
-        }
-    }
-    Rectangle {
-        width: 480; height: 480; radius: 240
-        color: Theme.info; opacity: 0.07
-        anchors.right: parent.right; anchors.rightMargin: -160
-        anchors.bottom: parent.bottom
-        SequentialAnimation on anchors.bottomMargin {
-            loops: Animation.Infinite
-            NumberAnimation { from: -200; to: -140; duration: 6100; easing.type: Easing.InOutSine }
-            NumberAnimation { to: -200; duration: 6100; easing.type: Easing.InOutSine }
-        }
-    }
+    CityScene { anchors.fill: parent }
 
     Rectangle {
         id: card

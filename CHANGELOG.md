@@ -9,6 +9,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 - Clave segura: mínimo 8 caracteres con letra y número, sin claves comunes ni el nombre de usuario; medidor de fuerza y lista de requisitos en vivo; ojito para ver u ocultar la clave.
 - "¿Olvidaste tu contraseña?": código de 6 dígitos por correo (vence en 10 minutos, 5 intentos). Correo por usuario y configuración del servidor SMTP en Administración (con envío de prueba). Esquema v4.
 - Tipos de vehículo nuevos (SUV, Van, Furgoneta, Tráiler) y selector en lista desplegable. Esquema v5.
+- Fondo animado del login con la ciudad al anochecer y el carrito que cruza la carretera (de ParkControl 2.0), también en la creación del administrador y en recuperar clave.
 - Barra superior adaptable: en ventanas pequeñas se compacta y las pestañas se desplazan en lugar de encimarse.
 
 ### Corregido
