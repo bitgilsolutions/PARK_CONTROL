@@ -91,6 +91,15 @@ class Auth:
         return self.con.execute("SELECT * FROM usuarios WHERE activo=1 AND correo<>'' AND "
                                 "(lower(usuario)=? OR lower(correo)=?)", (ident, ident)).fetchone()
 
+    def foto_de(self, uid):
+        f = self.con.execute("SELECT foto FROM usuarios WHERE id=?", (uid,)).fetchone()
+        return f[0] if f else ""
+
+    def cambiar_foto(self, uid, ruta):
+        self._fila(uid)
+        self.con.execute("UPDATE usuarios SET foto=? WHERE id=?", (ruta or "", uid))
+        self.con.commit()
+
     def cambiar_correo(self, uid, correo):
         self._fila(uid)
         self.con.execute("UPDATE usuarios SET correo=? WHERE id=?", (self._norm_correo(correo, uid), uid))
