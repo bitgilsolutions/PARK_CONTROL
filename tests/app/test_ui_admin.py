@@ -244,3 +244,45 @@ def test_vistas_qml_cargan(con, svc, usuarios, reloj):
         app.processEvents()
         assert obj is not None, comp.errorString()
     assert avisos == []
+
+
+# ---------- correo (recuperación de clave) ----------
+CFG_SMTP = {"host": "smtp.ejemplo.com", "puerto": "587", "usuario": "yo@ejemplo.com", "clave": "claveSMTP",
+            "seguridad": "starttls", "remitente": "ParkControl <yo@ejemplo.com>"}
+
+
+def test_crear_usuario_con_correo_y_listarlo(con, admin):
+    assert admin.crearUsuario({"usuario": "nuevo1", "clave": "secreto1", "rol": "cajero", "correo": "n@x.com"}) == ""
+    assert [u["correo"] for u in admin.usuarios() if u["usuario"] == "nuevo1"] == ["n@x.com"]
+    assert "correo" in admin.crearUsuario({"usuario": "nuevo2", "clave": "secreto1", "rol": "cajero", "correo": "mal"})
+
+
+def test_guardar_correo_de_un_usuario_exige_permiso_y_audita(con, admin, cajero):
+    uid = fila_usuario(con, "caja1")["id"]
+    assert admin.guardarCorreoUsuario(uid, "caja@x.com") == ""
+    assert fila_usuario(con, "caja1")["correo"] == "caja@x.com"
+    assert "correo" in admin.guardarCorreoUsuario(uid, "mal")
+    assert "permiso" in cajero.guardarCorreoUsuario(uid, "otro@x.com")
+    assert "guardar_correo" in [f["accion"] for f in auditoria.listar(con)]
+
+
+def test_config_smtp_se_guarda_sin_exponer_la_clave(con, admin, cajero):
+    assert admin.correoConfig()["tieneClave"] is False
+    assert admin.guardarCorreoConfig(CFG_SMTP) == ""
+    cfg = admin.correoConfig()
+    assert cfg["host"] == "smtp.ejemplo.com" and cfg["tieneClave"] is True and "clave" not in cfg
+    assert "servidor" in admin.guardarCorreoConfig({**CFG_SMTP, "host": ""})
+    assert "permiso" in cajero.guardarCorreoConfig(CFG_SMTP)
+    assert cajero.correoConfig() == {}
+
+
+def test_probar_correo_envia_y_traduce_errores(con, admin, monkeypatch):
+    enviados = []
+    monkeypatch.setattr(admin._correo, "enviar", lambda d, a, c: enviados.append(d))
+    assert admin.probarCorreo("yo@x.com") == ""
+    assert enviados == ["yo@x.com"]
+
+    def falla(*a):
+        raise ValueError("No se pudo enviar el correo.")
+    monkeypatch.setattr(admin._correo, "enviar", falla)
+    assert "No se pudo" in admin.probarCorreo("yo@x.com")

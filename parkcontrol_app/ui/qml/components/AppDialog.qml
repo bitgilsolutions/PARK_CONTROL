@@ -70,10 +70,10 @@ Popup {
                 NumberAnimation { target: errorText; property: "opacity"; to: 1; duration: 200 }
             }
         }
-        Row {
+        Flow {
             id: buttonsRow
+            width: parent.width
             spacing: 10
-            anchors.right: parent.right
             layoutDirection: Qt.RightToLeft
         }
     }

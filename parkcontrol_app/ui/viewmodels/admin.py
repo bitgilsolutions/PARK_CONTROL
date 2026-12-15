@@ -17,6 +17,7 @@ from ...db.migraciones import respaldo
 from ...services import auditoria
 from ...services.auth import Auth
 from ...services.caja import CajaService
+from ...services.correo import Correo
 from ...services.parqueo import CAPACIDAD_MAX
 from ...services.reportes import exportar_csv, filas_dia, reporte_dia
 from .session import ROLES_TEXTO
@@ -57,6 +58,7 @@ class AdminVM(QObject):
         self._con, self._svc, self._sesion, self._mapa, self._reloj = con, svc, sesion, mapa, reloj
         self._auth = Auth(con)
         self._caja = CajaService(con, svc.pid)
+        self._correo = Correo(con, svc.pid)
 
     # ----- helpers -----
     def _u(self):
@@ -86,14 +88,15 @@ class AdminVM(QObject):
         yo = self._u().id
         return [{"id": f["id"], "usuario": f["usuario"], "nombre": f["nombre"], "rol": f["rol"],
                  "rolTexto": ROLES_TEXTO.get(f["rol"], f["rol"]), "activo": bool(f["activo"]),
-                 "propio": f["id"] == yo}
+                 "correo": f["correo"], "propio": f["id"] == yo}
                 for f in self._con.execute("SELECT * FROM usuarios ORDER BY id")]
 
     @Slot("QVariantMap", result=str)
     def crearUsuario(self, datos):
         usuario, rol = str(datos.get("usuario") or ""), str(datos.get("rol") or "")
         return self._ejecutar("usuarios", lambda: self._auth.crear_usuario(
-            usuario, str(datos.get("clave") or ""), rol, str(datos.get("nombre") or "")),
+            usuario, str(datos.get("clave") or ""), rol, str(datos.get("nombre") or ""),
+            correo=str(datos.get("correo") or "")),
             ("crear_usuario", f"{usuario.strip()} ({rol})"))
 
     @Slot(int, str, result=str)
@@ -115,6 +118,25 @@ class AdminVM(QObject):
     @Slot(int, str, result=str)
     def resetClave(self, uid, nueva):
         return self._ejecutar("usuarios", lambda: self._auth.cambiar_clave(uid, nueva), ("reset_clave", f"usuario {uid}"))
+
+    @Slot(int, str, result=str)
+    def guardarCorreoUsuario(self, uid, correo):
+        return self._ejecutar("usuarios", lambda: self._auth.cambiar_correo(uid, correo),
+                              ("guardar_correo", f"usuario {uid}"))
+
+    # ----- correo para recuperar claves -----
+    @Slot(result="QVariantMap")
+    def correoConfig(self):
+        return self._correo.config() if self._auth.puede(self._u(), "config") else {}
+
+    @Slot("QVariantMap", result=str)
+    def guardarCorreoConfig(self, datos):
+        return self._ejecutar("config", lambda: self._correo.guardar(dict(datos)), ("config_correo", "servidor de correo"))
+
+    @Slot(str, result=str)
+    def probarCorreo(self, destino):
+        return self._ejecutar("config", lambda: self._correo.enviar(
+            destino, "Prueba de ParkControl", "Si lees esto, el correo de ParkControl está bien configurado."))
 
     # ----- tarifas, capacidad, respaldo -----
     @Slot(result="QVariantMap")

@@ -6,6 +6,7 @@ Flow {
     id: root
     property var tipos: []
     property string current: ""
+    signal activated(string tipo)
     spacing: 8
 
     Repeater {
@@ -37,7 +38,7 @@ Flow {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onClicked: root.current = chip.modelData
+                onClicked: { root.current = chip.modelData; root.activated(chip.modelData) }
             }
         }
     }

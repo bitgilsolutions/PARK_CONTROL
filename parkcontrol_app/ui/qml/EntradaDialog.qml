@@ -48,6 +48,13 @@ AppDialog {
         font.family: Theme.fontFamily
         font.pixelSize: 13
     }
+    AppButton {
+        width: parent.width
+        implicitHeight: 40
+        primary: false
+        text: root.completo ? "Quitar datos del dueño" : "+ Agregar datos del dueño (opcional)"
+        onClicked: root.completo = !root.completo
+    }
     Column {
         width: parent.width
         spacing: 4
@@ -59,8 +66,6 @@ AppDialog {
 
     buttons: [
         AppButton { text: "Registrar entrada"; onClicked: root.guardar() },
-        AppButton { text: "Cancelar"; primary: false; onClicked: root.close() },
-        AppButton { text: root.completo ? "Solo placa y tipo" : "Agregar datos del dueño"; primary: false
-                    onClicked: root.completo = !root.completo }
+        AppButton { text: "Cancelar"; primary: false; onClicked: root.close() }
     ]
 }
