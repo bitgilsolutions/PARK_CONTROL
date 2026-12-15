@@ -38,12 +38,12 @@ def ruta_v2(tmp_path):
     return ruta
 
 
-def test_base_nueva_crea_esquema_v5(con):
-    assert con.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION == 5
+def test_base_nueva_crea_esquema_v6(con):
+    assert con.execute("PRAGMA user_version").fetchone()[0] == SCHEMA_VERSION == 6
     nombres = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
     assert TABLAS <= nombres
     assert con.execute("SELECT COUNT(*) FROM tarifas").fetchone()[0] == 10
-    assert con.execute("SELECT COUNT(*) FROM espacios").fetchone()[0] == 40
+    assert con.execute("SELECT COUNT(*) FROM espacios").fetchone()[0] == 60  # 40 vehículos + 20 motores
 
 
 def test_migra_v2_conserva_vehiculos_y_tarifas(ruta_v2):
@@ -58,7 +58,7 @@ def test_migra_v2_conserva_vehiculos_y_tarifas(ruta_v2):
     tarifas = {r["tipo"]: r["precio"] for r in con.execute("SELECT * FROM tarifas")}
     assert tarifas["Carro"] == 60 and tarifas["Camión"] == 150 and len(tarifas) == 10
     assert con.execute("SELECT nombre FROM parqueos WHERE id=1").fetchone()[0] == "Mi Parqueo"
-    assert con.execute("SELECT COUNT(*) FROM espacios").fetchone()[0] == 10
+    assert con.execute("SELECT COUNT(*) FROM espacios WHERE tipo_espacio='vehiculo'").fetchone()[0] == 10
     assert con.execute("SELECT COUNT(*) FROM usuarios").fetchone()[0] == 0  # la clave unica no se migra
 
 

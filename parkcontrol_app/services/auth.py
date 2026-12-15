@@ -10,10 +10,10 @@ from ..core.clave import evaluar
 
 ROLES = ("admin", "cajero", "supervisor")
 ACCIONES = ("operar", "ver_mapa", "editar_registros", "config", "reportes_completos",
-            "reporte_propio", "usuarios", "auditoria_ver")
+            "reporte_propio", "usuarios", "auditoria_ver", "anular")
 PERMISOS = {
     "admin": frozenset(ACCIONES),
-    "cajero": frozenset({"operar", "ver_mapa", "reporte_propio"}),
+    "cajero": frozenset({"operar", "ver_mapa", "reporte_propio", "anular"}),
     "supervisor": frozenset({"ver_mapa", "reportes_completos", "auditoria_ver"}),
 }
 ITERACIONES = 200_000

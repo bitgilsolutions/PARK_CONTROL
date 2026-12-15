@@ -5,9 +5,10 @@ from PySide6.QtCore import (Property, QAbstractListModel, QModelIndex, QObject, 
                             Signal, Slot)
 
 from parkcontrol_app.core.tiempo import money
+from parkcontrol_app.services.parqueo import ParqueoService
 from parkcontrol_app.services.reportes import reporte_dia
 
-_ROLES = ("numero", "zona", "ocupado", "placa", "tipo", "estado", "minutos", "total",
+_ROLES = ("numero", "etiqueta", "clase", "zona", "ocupado", "placa", "tipo", "estado", "minutos", "total",
           "totalTexto", "tiempoTexto", "entradaTexto", "estadiaId")
 _LIBRE = {"ocupado": False, "placa": "", "tipo": "", "estado": "libre", "minutos": 0, "total": 0,
           "totalTexto": "", "tiempoTexto": "", "entradaTexto": "", "estadiaId": 0}
@@ -23,9 +24,10 @@ def texto_tiempo(segundos):
 
 
 def _fila(v, ahora):
+    base = {"numero": v.numero, "etiqueta": ParqueoService.etiqueta(v.numero), "clase": v.clase, "zona": v.zona}
     if v.estadia_id is None:
-        return {"numero": v.numero, "zona": v.zona, **_LIBRE}
-    return {"numero": v.numero, "zona": v.zona, "ocupado": True, "placa": v.placa, "tipo": v.tipo,
+        return {**base, **_LIBRE}
+    return {**base, "ocupado": True, "placa": v.placa, "tipo": v.tipo,
             "estado": v.estado, "minutos": v.minutos, "total": v.total, "totalTexto": money(v.total),
             "tiempoTexto": texto_tiempo((ahora - v.entrada).total_seconds()),
             "entradaTexto": v.entrada.strftime("%I:%M %p").lstrip("0").lower(), "estadiaId": v.estadia_id}
@@ -70,6 +72,7 @@ class MapaVM(QObject):
         self._svc, self._reloj = svc, reloj
         self._model = MapaModel(self)
         self._zonas, self._libres, self._ocupados = [], 0, 0
+        self._motor_libres, self._motor_ocupados = 0, 0
         self._salidas, self._cobrado = 0, 0
         self.refresh()
         self._timer = None
@@ -88,8 +91,12 @@ class MapaVM(QObject):
             if f["zona"] not in zonas:
                 zonas.append(f["zona"])
         self._zonas = zonas
-        self._ocupados = sum(1 for f in filas if f["ocupado"])
-        self._libres = len(filas) - self._ocupados
+        autos = [f for f in filas if f["clase"] == "vehiculo"]
+        motores = [f for f in filas if f["clase"] == "motor"]
+        self._ocupados = sum(1 for f in autos if f["ocupado"])
+        self._libres = len(autos) - self._ocupados
+        self._motor_ocupados = sum(1 for f in motores if f["ocupado"])
+        self._motor_libres = len(motores) - self._motor_ocupados
         self._model.actualizar(filas)
 
     @Slot()
@@ -109,6 +116,9 @@ class MapaVM(QObject):
     libres = Property(int, lambda s: s._libres, notify=changed)
     ocupados = Property(int, lambda s: s._ocupados, notify=changed)
     capacidad = Property(int, lambda s: s._libres + s._ocupados, notify=changed)
+    motorLibres = Property(int, lambda s: s._motor_libres, notify=changed)
+    motorOcupados = Property(int, lambda s: s._motor_ocupados, notify=changed)
+    motorCapacidad = Property(int, lambda s: s._motor_libres + s._motor_ocupados, notify=changed)
     salidasHoy = Property(int, lambda s: s._salidas, notify=changed)
     cobradoHoy = Property(float, lambda s: s._cobrado, notify=changed)
     cobradoHoyTexto = Property(str, lambda s: money(s._cobrado), notify=changed)

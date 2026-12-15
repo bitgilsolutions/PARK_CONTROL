@@ -6,8 +6,10 @@ from datetime import datetime
 from ..core.cobro import TARIFAS_INICIALES, TIPOS
 from ..core.tiempo import FMT_F, salida_manual
 
-SCHEMA_VERSION = 5
+SCHEMA_VERSION = 6
 CAPACIDAD_POR_DEFECTO = 40
+MOTOR_BASE = 1000            # los espacios de motores se numeran 1001, 1002... (se muestran como M1, M2...)
+MOTORES_POR_DEFECTO = 20
 
 DDL_V3 = [
     "CREATE TABLE parqueos(id INTEGER PRIMARY KEY, nombre TEXT NOT NULL)",
@@ -46,6 +48,43 @@ DDL_V4 = [
     "intentos INTEGER NOT NULL DEFAULT 0, usado INTEGER NOT NULL DEFAULT 0)",
     "CREATE INDEX idx_recuperaciones_usuario ON recuperaciones(usuario_id, usado)",
 ]
+
+
+DDL_V6 = [
+    "ALTER TABLE espacios ADD COLUMN tipo_espacio TEXT NOT NULL DEFAULT 'vehiculo'",
+    "ALTER TABLE estadias ADD COLUMN anulada INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE estadias ADD COLUMN anulada_motivo TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE estadias ADD COLUMN anulada_en TEXT",
+    "ALTER TABLE estadias ADD COLUMN anulada_por INTEGER",
+    "ALTER TABLE estadias ADD COLUMN eliminada INTEGER NOT NULL DEFAULT 0",
+    "ALTER TABLE estadias ADD COLUMN eliminada_en TEXT",
+    "ALTER TABLE estadias ADD COLUMN eliminada_por INTEGER",
+    "ALTER TABLE estadias ADD COLUMN fact_tipo TEXT NOT NULL DEFAULT 'consumidor_final'",
+    "ALTER TABLE estadias ADD COLUMN fact_rnc TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE estadias ADD COLUMN fact_razon TEXT NOT NULL DEFAULT ''",
+    "ALTER TABLE usuarios ADD COLUMN foto TEXT NOT NULL DEFAULT ''",
+    "CREATE INDEX IF NOT EXISTS idx_estadias_eliminada ON estadias(parqueo_id, eliminada)",
+]
+
+
+def _agregar_columnas(con, ddl):
+    """Corre los ALTER ... ADD COLUMN que falten (si la columna ya existe, la salta) y los demás comandos."""
+    for sql in ddl:
+        partes = sql.split()
+        if partes[:2] == ["ALTER", "TABLE"] and partes[3:5] == ["ADD", "COLUMN"]:
+            if partes[5] in {r["name"] for r in con.execute(f"PRAGMA table_info({partes[2]})")}:
+                continue
+        con.execute(sql)
+
+
+def _crear_motores(con, cantidad=MOTORES_POR_DEFECTO):
+    """Zona 'Motores' con sus espacios, aparte del bloque de vehículos."""
+    for (pid,) in con.execute("SELECT id FROM parqueos").fetchall():
+        if con.execute("SELECT 1 FROM espacios WHERE parqueo_id=? AND tipo_espacio='motor'", (pid,)).fetchone():
+            continue
+        cur = con.execute("INSERT INTO zonas(parqueo_id, nombre) VALUES(?, 'Motores')", (pid,))
+        con.executemany("INSERT INTO espacios(parqueo_id, zona_id, numero, tipo_espacio) VALUES(?,?,?, 'motor')",
+                        [(pid, cur.lastrowid, MOTOR_BASE + n) for n in range(1, cantidad + 1)])
 
 
 def _crear_base(con, nombre, capacidad, tarifas, config):
@@ -139,6 +178,9 @@ def migrar(con, ruta):
             for tipo in TIPOS:
                 con.execute("INSERT OR IGNORE INTO tarifas SELECT 1, ?, ? WHERE NOT EXISTS "
                             "(SELECT 1 FROM tarifas WHERE tipo=?)", (tipo, TARIFAS_INICIALES[tipo], tipo))
+        if version < 6:  # motores, anulación, borrado lógico, comprobante y foto de perfil
+            _agregar_columnas(con, DDL_V6)
+            _crear_motores(con)
         con.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
         con.commit()
     except Exception:

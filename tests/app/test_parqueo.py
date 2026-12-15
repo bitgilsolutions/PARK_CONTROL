@@ -74,10 +74,10 @@ def test_capacidad_reduce_y_vuelve_a_crecer_sin_perder_historial(con, svc, usuar
     eid = svc.entrada(c, {"placa": "A1", "tipo": "Carro"}, espacio=7, ahora=T0)
     svc.salida(c, eid, ahora=T0 + timedelta(minutes=10))
     svc.set_capacidad(a, 5)
-    assert svc.capacidad() == 5 and len(svc.mapa(T0)) == 5
+    assert svc.capacidad() == 5 and len([e for e in svc.mapa(T0) if e.clase == 'vehiculo']) == 5
     assert espacio_de(con, eid) == 7  # el historial conserva su espacio
     svc.set_capacidad(a, 8)
-    assert svc.capacidad() == 8 and [e.numero for e in svc.mapa(T0)] == list(range(1, 9))
+    assert svc.capacidad() == 8 and [e.numero for e in svc.mapa(T0) if e.clase == 'vehiculo'] == list(range(1, 9))
 
 
 def test_capacidad_fuera_de_rango(svc, usuarios):
@@ -142,7 +142,7 @@ def test_mapa_muestra_ocupado_con_minutos_y_estado(svc, usuarios):
     assert (primero.numero, primero.placa, primero.minutos, primero.total, primero.estado) == (1, "A1", 300, 250, "largo")
     assert primero.zona == "General" and primero.entrada == T0 and primero.estadia_id is not None
     assert (segundo.numero, segundo.placa, segundo.estado, segundo.estadia_id) == (2, "", "libre", None)
-    assert len(mapa) == 40
+    assert len(mapa) == 60 and len([e for e in mapa if e.clase == 'vehiculo']) == 40
 
 
 def test_tarifas_se_validan_y_se_usan(svc, usuarios):
@@ -177,8 +177,9 @@ def test_editar_recalcula_total_de_estadia_cerrada(con, svc, usuarios):
 def test_eliminar(con, svc, usuarios):
     eid = svc.entrada(usuarios["cajero"], {"placa": "A1", "tipo": "Carro"}, ahora=T0)
     svc.eliminar(usuarios["admin"], eid)
-    assert con.execute("SELECT COUNT(*) FROM estadias").fetchone()[0] == 0
-    with pytest.raises(ValueError, match="no existe"):
+    assert con.execute("SELECT eliminada FROM estadias").fetchone()[0] == 1  # borrado lógico: la fila sigue
+    assert svc.buscar() == []
+    with pytest.raises(ValueError, match="basurero"):
         svc.eliminar(usuarios["admin"], eid)
 
 

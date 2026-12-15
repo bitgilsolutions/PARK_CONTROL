@@ -148,7 +148,7 @@ def test_editar_y_eliminar_solo_admin(con, svc, usuarios, reloj):
     assert admin.editar(eid, {"placa": "A2", "tipo": "Jeepeta", "nombre": "Ana"}) == ""
     assert con.execute("SELECT placa, tipo FROM estadias").fetchone()[:] == ("A2", "Jeepeta")
     assert admin.eliminar(eid) == ""
-    assert con.execute("SELECT COUNT(*) FROM estadias").fetchone()[0] == 0
+    assert con.execute("SELECT eliminada FROM estadias").fetchone()[0] == 1
 
 
 def test_tipos_y_tarifas_para_los_dialogos(op):

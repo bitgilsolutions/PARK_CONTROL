@@ -40,7 +40,7 @@ class CajaService:
         return cur.lastrowid
 
     def resumen(self, turno_id):
-        filas = self.con.execute("SELECT tipo, total FROM estadias WHERE turno_id=? AND salida IS NOT NULL",
+        filas = self.con.execute("SELECT tipo, total FROM estadias WHERE turno_id=? AND salida IS NOT NULL AND eliminada=0 AND anulada=0",
                                  (turno_id,)).fetchall()
         por_tipo = {}
         for f in filas:

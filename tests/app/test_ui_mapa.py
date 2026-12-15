@@ -37,7 +37,7 @@ def test_modelo_expone_libres_y_ocupados(svc, usuarios, vm, reloj):
     reloj.ahora = T0 + timedelta(minutes=10)
     vm.refresh()
     m = vm.model
-    assert m.rowCount() == 40
+    assert m.rowCount() == 60  # 40 espacios de vehículos + 20 de motores
     assert valor(m, 0, "ocupado") is True and valor(m, 0, "placa") == "A1" and valor(m, 0, "tipo") == "Carro"
     assert valor(m, 1, "ocupado") is False and valor(m, 1, "placa") == "" and valor(m, 1, "estado") == "libre"
     assert valor(m, 1, "tiempoTexto") == "" and valor(m, 1, "totalTexto") == ""
@@ -82,12 +82,12 @@ def test_estado_cambia_a_largo_y_excedido(svc, usuarios, vm, reloj):
 
 
 def test_zonas_agrupan_espacios(con, vm):
-    assert vm.zonas == ["General"]
-    con.execute("INSERT INTO zonas(id, parqueo_id, nombre) VALUES(2, 1, 'VIP')")
-    con.execute("UPDATE espacios SET zona_id=2 WHERE numero<=5")
+    assert vm.zonas == ["General", "Motores"]
+    con.execute("INSERT INTO zonas(id, parqueo_id, nombre) VALUES(9, 1, 'VIP')")
+    con.execute("UPDATE espacios SET zona_id=9 WHERE numero<=5")
     con.commit()
     vm.refresh()
-    assert vm.zonas == ["VIP", "General"]
+    assert vm.zonas == ["VIP", "General", "Motores"]
     assert valor(vm.model, 0, "zona") == "VIP" and valor(vm.model, 5, "zona") == "General"
 
 
@@ -107,7 +107,7 @@ def test_cambio_de_capacidad_reinicia_el_modelo(svc, usuarios, vm):
     vm.model.modelReset.connect(lambda: resets.append(1))
     svc.set_capacidad(usuarios["admin"], 10)
     vm.refresh()
-    assert vm.model.rowCount() == 10 and vm.capacidad == 10 and resets == [1]
+    assert vm.model.rowCount() == 30 and vm.capacidad == 10 and resets == [1]  # 10 + 20 motores
 
 
 def test_modelo_vacio_por_defecto():
