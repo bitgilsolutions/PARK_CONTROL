@@ -2,22 +2,34 @@ import QtQuick
 import QtQuick.Controls.Basic
 import ".."
 
-// Lista desplegable propia (sin ComboBox) para elegir un valor de 'tipos'. Interfaz: tipos + current + activated().
+// Lista desplegable que se abre dentro del propio formulario (sin ventana flotante): la caja crece y muestra las
+// opciones debajo. Interfaz: tipos + current + activated().
 Item {
     id: root
     property var tipos: []
     property string current: ""
+    property bool abierto: false
     signal activated(string valor)
-    readonly property bool abierto: lista.visible
+
+    // copia a un arreglo normal de JS: así funciona con listas de Python, de QML o de cualquier origen
+    readonly property var opciones: {
+        var a = []
+        var t = root.tipos
+        var n = t ? t.length : 0
+        for (var i = 0; i < n; i++) a.push(String(t[i]))
+        return a
+    }
+    readonly property int altoLista: Math.min(opciones.length * 40 + 12, 252)
 
     implicitWidth: 240
-    implicitHeight: 46
-
-    function alternar() { if (lista.visible) lista.close(); else lista.open() }
+    implicitHeight: 46 + (abierto ? altoLista + 6 : 0)
+    Behavior on implicitHeight { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+    clip: true
 
     Rectangle {
         id: caja
-        anchors.fill: parent
+        width: parent.width
+        height: 46
         radius: 12
         color: Theme.surface2
         border.width: root.abierto || area.containsMouse ? 2 : 1
@@ -47,39 +59,34 @@ Item {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: root.alternar()
+            onClicked: root.abierto = !root.abierto
         }
     }
 
-    Popup {
-        id: lista
-        y: root.height + 4
-        width: root.width
-        padding: 6
-        height: Math.min(root.tipos.length * 40 + 12, 290)
-        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
-        enter: Transition {
-            ParallelAnimation {
-                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 120 }
-                NumberAnimation { property: "scale"; from: 0.96; to: 1; duration: 140; easing.type: Easing.OutCubic }
-            }
-        }
-        background: Rectangle { radius: 12; color: Theme.surface; border.width: 1; border.color: Theme.border }
-        contentItem: Flickable {
+    Rectangle {
+        y: 52
+        width: parent.width
+        height: root.altoLista
+        radius: 12
+        color: Theme.surface
+        border.width: 1
+        border.color: Theme.border
+        visible: root.abierto
+        Flickable {
+            anchors.fill: parent
+            anchors.margins: 6
             clip: true
             contentHeight: columna.height
             boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar { policy: ScrollBar.AsNeeded }
             Column {
                 id: columna
                 width: parent.width
-                spacing: 0
                 Repeater {
-                    model: root.tipos
+                    model: root.opciones
                     delegate: Rectangle {
                         id: fila
-                        required property var modelData
-                        readonly property bool elegido: String(modelData) === root.current
+                        required property string modelData
+                        readonly property bool elegido: modelData === root.current
                         width: columna.width
                         height: 40
                         radius: 8
@@ -88,7 +95,7 @@ Item {
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
                             x: 12
-                            text: String(fila.modelData)
+                            text: fila.modelData
                             color: fila.elegido ? Theme.accentText : Theme.text
                             font.family: Theme.fontFamily
                             font.pixelSize: 15
@@ -100,9 +107,9 @@ Item {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                root.current = String(fila.modelData)
-                                root.activated(root.current)
-                                lista.close()
+                                root.current = fila.modelData
+                                root.abierto = false
+                                root.activated(fila.modelData)
                             }
                         }
                     }
