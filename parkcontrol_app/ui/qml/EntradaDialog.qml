@@ -7,7 +7,8 @@ AppDialog {
     id: root
     property int espacio: 0
     property bool completo: false
-    title: espacio > 0 ? "Nueva entrada · espacio " + espacio : "Nueva entrada"
+    readonly property bool esMotor: espacio > 1000
+    title: espacio > 0 ? "Nueva entrada · espacio " + (esMotor ? "M" + (espacio - 1000) : espacio) : "Nueva entrada"
 
     function abrir(numero) {
         espacio = numero || 0
@@ -15,7 +16,7 @@ AppDialog {
         nombre.text = ""
         cedula.text = ""
         telefono.text = ""
-        tipo.current = "Carro"
+        tipo.current = (numero || 0) > 1000 ? "Motocicleta" : "Carro"
         completo = false
         open()
     }

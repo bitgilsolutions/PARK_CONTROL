@@ -205,3 +205,25 @@ def test_el_mapa_cuenta_motores_aparte(con, svc, usuarios):
     op.entradaRapida("M1", "Motocicleta", 0)
     op.entradaRapida("A1", "Carro", 0)
     assert (mapa.ocupados, mapa.libres, mapa.motorOcupados, mapa.motorLibres, mapa.motorCapacidad) == (1, 39, 1, 19, 20)
+
+
+def test_prefs_avisa_cuando_cambia_la_posicion_del_menu(con):
+    from parkcontrol_app.ui.viewmodels.prefs import PrefsVM
+    p = PrefsVM(con)
+    vistos = []
+    p.menuCambiado.connect(vistos.append)
+    p.guardar("menu", "abajo")
+    p.guardar("paleta", "rubi")
+    p.restablecer()
+    assert vistos == ["abajo", "izquierda"]
+
+
+def test_areas_por_rol_describe_que_ve_cada_rol(con, admin_):
+    _, vm, _, _ = admin_
+    filas = {f["rol"]: f for f in vm.areasPorRol()}
+    assert set(filas) == {"admin", "cajero", "supervisor"}
+    assert "Administración" in filas["admin"]["areas"] and "Dashboard" in filas["admin"]["areas"]
+    assert "Caja" in filas["cajero"]["areas"] and "Reportes" not in filas["cajero"]["areas"]
+    assert "Configuración" in filas["cajero"]["areas"] and "Administración" not in filas["cajero"]["areas"]
+    assert "Dashboard" in filas["supervisor"]["areas"] and "Caja" not in filas["supervisor"]["areas"]
+    assert filas["cajero"]["rolTexto"] == "Cajero"

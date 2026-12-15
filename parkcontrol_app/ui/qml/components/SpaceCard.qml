@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic
 import ".."
 
 // Un espacio del parqueo. Libre: icono P verde. Ocupado: vehículo, placa y cronómetro en vivo.
@@ -13,7 +14,11 @@ Item {
     property string totalTexto: ""
     property string entradaTexto: ""
     property int index: 0
+    property string etiqueta: ""
+    property bool puedeAnular: false
     signal activated()
+    signal anularSolicitado()
+    HoverHandler { id: hh }
 
     implicitWidth: 168
     implicitHeight: 148
@@ -49,7 +54,7 @@ Item {
 
         Text {
             x: 12; y: 16
-            text: root.numero
+            text: root.etiqueta !== "" ? root.etiqueta : root.numero
             color: Theme.muted
             font.family: Theme.fontFamily
             font.pixelSize: 13
@@ -136,6 +141,31 @@ Item {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: root.activated()
+        }
+        // Anular la entrada directamente desde el espacio
+        Rectangle {
+            visible: root.ocupado && root.puedeAnular
+            opacity: hh.hovered ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: Theme.fast } }
+            anchors.top: parent.top
+            anchors.right: parent.right
+            anchors.margins: 8
+            width: 26; height: 26; radius: 13
+            color: anularArea.containsMouse ? Theme.bad : Theme.surface3
+            border.width: 1
+            border.color: Theme.bad
+            Behavior on color { ColorAnimation { duration: Theme.fast } }
+            Text { anchors.centerIn: parent; text: "✕"; font.pixelSize: 12; font.weight: Font.Bold
+                   color: anularArea.containsMouse ? "white" : Theme.bad }
+            MouseArea {
+                id: anularArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.anularSolicitado()
+            }
+            ToolTip.visible: anularArea.containsMouse
+            ToolTip.text: "Anular esta entrada"
         }
     }
 

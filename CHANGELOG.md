@@ -5,6 +5,16 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 
 ## [Sin publicar]
 
+### Añadido (Fase 1)
+- Barra superior con el usuario siempre en la esquina superior derecha: menú con foto, cambiar contraseña, apariencia rápida y cerrar sesión; botón pequeño "⇄" para mover el menú (la posición se recuerda).
+- Menú lateral estilo Bravío OS: marca con logo y nombre del comprador (al tocarla abre el **Dashboard**), botón pequeño para contraer, sin "Nueva entrada". La app abre siempre en el Mapa.
+- Dashboard de estadísticas (hoy, 7 días, mes, 12 meses, por tipo de vehículo).
+- Mapa: bloque de 20 espacios para motos (M1–M20) bajo un separador; anular una entrada con motivo desde el espacio.
+- Registros: filtro por rango de fechas, exportar a PDF/Excel y Basurero con restauración (eliminación lógica). Reportes: rango de fechas y exportación PDF/Excel (sin librerías nuevas).
+- Cobro con factura a Consumidor Final o con RNC. Datos fiscales de la empresa y espacio para NCF/e-CF.
+- Pestañas Administración/Configuración, menús desplegables, logo y nombre del comprador, foto de perfil. 12 paletas de color. Esquema v6.
+- Logo nuevo, ícono multitamaño del .exe y de la ventana, e identificador propio de Windows para que la barra de tareas no use el ícono de Python.
+
 ### Añadido
 - Clave segura: mínimo 8 caracteres con letra y número, sin claves comunes ni el nombre de usuario; medidor de fuerza y lista de requisitos en vivo; ojito para ver u ocultar la clave.
 - "¿Olvidaste tu contraseña?": código de 6 dígitos por correo (vence en 10 minutos, 5 intentos). Correo por usuario y configuración del servidor SMTP en Administración (con envío de prueba). Esquema v4.

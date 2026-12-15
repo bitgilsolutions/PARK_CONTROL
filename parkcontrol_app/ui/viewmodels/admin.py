@@ -12,7 +12,7 @@ from ...core.cobro import TIPOS
 from ...core.tiempo import fmt_duracion, money, norm_fecha
 from ...db.migraciones import respaldo
 from ...services import auditoria
-from ...services.auth import Auth
+from ...services.auth import PERMISOS, Auth
 from ...services.caja import CajaService
 from ...services.correo import Correo
 from ...services.parqueo import CAPACIDAD_MAX, CAPACIDAD_MOTORES_MAX
@@ -21,7 +21,7 @@ from ...services.empresa import Empresa
 from ...services.exportar import exportar
 from ...services.reportes import exportar_csv, filas_dia, filas_rango, reporte_dia, reporte_rango
 from ._util import a_url, ruta_local
-from .session import ROLES_TEXTO
+from .session import ROLES_TEXTO, SECCIONES
 
 _SIN_PERMISO = "No tienes permiso para realizar esta acción."
 COLUMNAS_REPORTE = [("placa", "Placa"), ("tipo", "Tipo"), ("entrada", "Entrada"), ("salida", "Salida"),
@@ -306,6 +306,22 @@ class AdminVM(QObject):
                       ("Anuladas", str(r["anuladas"])), ("Ingresos", money(r["ingresos"])),
                       ("Estadía promedio", fmt_duracion(r["promedio_min"]))])
         return self._ejecutar("reportes_completos", hacer, ("exportar", f"reporte {desde} a {hasta} ({formato})"))
+
+    @Slot(result="QVariantList")
+    def areasPorRol(self):
+        """Qué áreas abre cada rol (solo informativo: los permisos de cada rol son fijos)."""
+        filas = []
+        for rol in ("admin", "cajero", "supervisor"):
+            permisos = PERMISOS[rol]
+            areas = []
+            for clave, titulo, accion in SECCIONES:
+                if accion not in permisos:
+                    continue
+                areas.append(("Configuración" if "config" not in permisos else "Administración") if clave == "admin" else titulo)
+            if "reportes_completos" in permisos:
+                areas.insert(1, "Dashboard")
+            filas.append({"rol": rol, "rolTexto": ROLES_TEXTO[rol], "areas": areas})
+        return filas
 
     @Slot(result="QVariantMap")
     def dashboard(self):

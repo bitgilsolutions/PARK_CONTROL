@@ -14,3 +14,11 @@ EyeIcon 1.0 EyeIcon.qml
 ClaveHints 1.0 ClaveHints.qml
 CityScene 1.0 CityScene.qml
 NavItem 1.0 NavItem.qml
+Seccion 1.0 Seccion.qml
+DateField 1.0 DateField.qml
+MenuExportar 1.0 MenuExportar.qml
+Avatar 1.0 Avatar.qml
+ColumnChart 1.0 ColumnChart.qml
+BrandMark 1.0 BrandMark.qml
+MotorCard 1.0 MotorCard.qml
+RangoRapido 1.0 RangoRapido.qml

@@ -1,5 +1,5 @@
 """Preferencias de apariencia de este equipo: paleta, modo claro/oscuro, fuente y posición del menú."""
-from PySide6.QtCore import QObject, Slot
+from PySide6.QtCore import QObject, Signal, Slot
 
 PALETAS = ("esmeralda", "oceano", "atardecer", "violeta", "carbon", "rosa",
            "turquesa", "lima", "rubi", "indigo", "cobre", "grafito")
@@ -10,6 +10,8 @@ _PERMITIDOS = {"paleta": PALETAS, "fuente": FUENTES, "menu": MENUS}
 
 
 class PrefsVM(QObject):
+    menuCambiado = Signal(str)   # la posición del menú cambió (desde el diálogo, el panel o el restablecer)
+
     def __init__(self, con, parent=None):
         super().__init__(parent)
         self._con = con
@@ -44,9 +46,12 @@ class PrefsVM(QObject):
             return "Preferencia desconocida."
         self._con.execute("INSERT OR REPLACE INTO config(parqueo_id, clave, valor) VALUES(1, ?, ?)", ("pref_" + clave, texto))
         self._con.commit()
+        if clave == "menu":
+            self.menuCambiado.emit(texto)
         return ""
 
     @Slot()
     def restablecer(self):
         self._con.execute("DELETE FROM config WHERE parqueo_id=1 AND clave LIKE 'pref_%'")
         self._con.commit()
+        self.menuCambiado.emit(DEFECTO["menu"])

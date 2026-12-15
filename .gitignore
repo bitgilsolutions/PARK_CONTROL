@@ -22,3 +22,6 @@ ParkControl.exe
 
 # Espacio de trabajo local del asistente
 .superpowers/
+
+# Carpeta temporal de pytest en Windows
+.pytest_tmp/

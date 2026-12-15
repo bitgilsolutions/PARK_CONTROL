@@ -17,3 +17,10 @@ ReportesView 1.0 ReportesView.qml
 AuditoriaView 1.0 AuditoriaView.qml
 AdminView 1.0 AdminView.qml
 UsuarioDialog 1.0 UsuarioDialog.qml
+AparienciaPanel 1.0 AparienciaPanel.qml
+UserBar 1.0 UserBar.qml
+DashboardView 1.0 DashboardView.qml
+AnularDialog 1.0 AnularDialog.qml
+CambiarClaveDialog 1.0 CambiarClaveDialog.qml
+ConfiguracionView 1.0 ConfiguracionView.qml
+AjustesView 1.0 AjustesView.qml

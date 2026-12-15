@@ -20,6 +20,11 @@ Es la pantalla principal. Arriba ves cuántos espacios hay **libres**, **ocupado
 | Círculo verde con una **P** que late | Espacio libre |
 | Un vehículo con la placa y un cronómetro | Espacio ocupado; el cronómetro y el total suben en vivo |
 | Cronómetro azul → ámbar → rojo | Estadía normal → larga (4 h) → excedida (12 h) |
+| **M1 … M20**, más bajitos, bajo el separador **Motores** | Espacios solo para motocicletas (el sistema los asigna solo a las motos) |
+
+**Anular una entrada hecha por error:** pasa el cursor sobre el espacio ocupado y toca la **✕**, o abre el espacio y elige **Anular entrada**. Escribe el motivo (obligatorio). El espacio queda libre, no se cobra nada y el registro queda marcado como *anulado*.
+
+**Al abrir la app** siempre empiezas en el Mapa. Toca el nombre **ParkControl** (arriba del menú) para abrir el **Dashboard** con las estadísticas a corto plazo (hoy y 7 días) y largo plazo (12 meses); lo ven el administrador y el supervisor.
 
 ## 3. Dar entrada
 
@@ -40,20 +45,22 @@ Se cobra **cada hora iniciada**, con un mínimo de una hora. Un cajero necesita 
 
 ## 5. Caja (turnos)
 
+Al cobrar eliges la factura: **Consumidor Final** o **Con RNC** (pide el RNC o la cédula y el nombre o razón social). El recibo lo indica.
+
 En **Caja** abres tu turno con el **fondo inicial** y ves cuánto llevas cobrado. Al terminar, **Cerrar turno** muestra el resumen por tipo de vehículo.
 
 ## 6. Registros
 
-Lista de todos los vehículos con búsqueda por placa, nombre o cédula. Los administradores ven además **Editar** y **Eliminar** (con confirmación).
+Lista de los vehículos con búsqueda por placa, nombre o cédula y un rango de fechas (**Desde** / **Hasta**, formato `AAAA-MM-DD`, o los atajos Hoy, 7 días, Este mes, Todo). **Exportar** guarda lo que ves en **PDF** o **Excel** (administrador y supervisor). Los administradores ven además **Editar** y **Eliminar**: eliminar es *lógico*, el registro pasa a la pestaña **Basurero**, donde se puede **Restaurar** (si el espacio y la placa siguen libres).
 
 ## 7. Reportes y auditoría
 
-- **Reportes:** navega por día (anterior, siguiente, hoy), con entradas, salidas, ingresos, estadía promedio y barras por tipo. **Exportar CSV** abre en Excel.
+- **Reportes:** elige un rango de fechas (de un día a otro) y mira entradas, salidas, anuladas, ingresos, estadía promedio y barras por tipo. **Exportar** genera PDF o Excel. Las entradas anuladas o enviadas al Basurero no suman.
 - **Auditoría:** quién hizo qué y cuándo, con filtro por fechas (`AAAA-MM-DD`).
 
 ## 8. Administración (solo administradores)
 
-Usuarios (crear, cambiar rol, restablecer clave, activar o desactivar), **tarifas**, **capacidad** (1 a 500 espacios) y **copia de seguridad** de toda la base.
+La pantalla **Administración** (menú lateral, solo administradores) tiene dos pestañas: **Administración** y **Configuración**. En Administración cada área es un menú desplegable: **Usuarios** (crear, cambiar rol, clave, activar o desactivar, y qué áreas abre cada rol), **Tarifas**, **Correo de validación** de contraseña, **Capacidad** (vehículos y motores), **Copia de seguridad**, **Factura, RNC y facturación electrónica** (datos fiscales y espacio reservado para NCF/e-CF) y **Logo y nombre del comprador** (se ven junto a ParkControl en el menú). Los demás roles solo ven **Configuración**.
 
 ## 9. Copia de seguridad
 
@@ -61,8 +68,9 @@ Usa **Administración → Crear copia de seguridad** y guarda el archivo fuera d
 
 ## Apariencia y menú
 
-- **🎨 Apariencia** (en el menú): modo claro u oscuro, paleta de colores, fuente y posición del menú. Los cambios se ven al instante.
-- **⇄ Mover menú**: pasa el menú de la izquierda a arriba, a abajo y otra vez a la izquierda. En el panel lateral, **« Contraer** lo deja solo con iconos.
+- **Tu usuario** (esquina superior derecha): foto, **Cambiar contraseña**, modo y paleta rápidos, **Más opciones de apariencia** y **Cerrar sesión**. A su derecha, el botón **⇄** mueve el menú: izquierda, arriba o abajo (se recuerda).
+- **Configuración** (todos los usuarios): foto de perfil, apariencia completa (12 paletas, modo, fuente, posición del menú) y cambio de contraseña.
+- En el panel lateral, el botón pequeño **‹** (debajo del nombre) lo contrae a solo iconos.
 
 ## Claves y recuperación
 
